@@ -727,6 +727,99 @@ fn detect_cpu_name() -> String {
     }).clone()
 }
 
+/// True when NVIDIA Streamline (sl.interposer.dll) is installed beside the
+/// launcher — either at `streamline\sl.interposer.dll` or the SDK's own
+/// `streamline\bin\x64\sl.interposer.dll` layout. V4 (Foxhound) finds either.
+fn streamline_present() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false; };
+    let Some(dir) = exe.parent() else { return false; };
+    dir.join("streamline").join("sl.interposer.dll").is_file()
+        || dir.join("streamline").join("bin").join("x64").join("sl.interposer.dll").is_file()
+}
+
+/// Download NVIDIA Streamline SDK's latest release from GitHub and unpack it
+/// into `<install>\streamline\`. Returns (ok, message). Uses curl.exe for the
+/// download and PowerShell Expand-Archive for the unzip — both ship with
+/// Win10+, no new Rust deps. Called from the installStreamline IPC handler.
+#[cfg(windows)]
+fn install_streamline() -> (bool, String) {
+    use std::io::Write;
+    let Ok(exe) = std::env::current_exe() else { return (false, "no exe path".into()); };
+    let Some(dir) = exe.parent() else { return (false, "no install dir".into()); };
+    // Ask GitHub for the latest Streamline release and pick the first .zip asset.
+    let api = Command::new("curl").args([
+        "-s", "-L", "--max-time", "10",
+        "-H", "User-Agent: ViceRecompile-launcher",
+        "https://api.github.com/repos/NVIDIA-RTX/Streamline/releases/latest",
+    ]).output();
+    let body = match api {
+        Ok(o) if o.status.success() => o.stdout,
+        _ => return (false, "could not reach github.com (check network)".into()),
+    };
+    let v: serde_json::Value = match serde_json::from_slice(&body) {
+        Ok(v) => v,
+        _ => return (false, "unexpected github response".into()),
+    };
+    let zip_url = v.get("assets").and_then(|a| a.as_array())
+        .and_then(|a| a.iter().find(|a|
+            a.get("name").and_then(|n| n.as_str()).unwrap_or("").to_lowercase().ends_with(".zip")))
+        .and_then(|a| a.get("browser_download_url").and_then(|u| u.as_str()))
+        .unwrap_or("").to_string();
+    if zip_url.is_empty() { return (false, "no .zip asset in latest Streamline release".into()); }
+    // Download the zip to a temp file.
+    let temp = std::env::temp_dir().join("streamline-sdk.zip");
+    let dl = Command::new("curl").args([
+        "-sSL", "--max-time", "120",
+        "-H", "User-Agent: ViceRecompile-launcher",
+        "-o", &temp.to_string_lossy(),
+        &zip_url,
+    ]).status();
+    match dl {
+        Ok(s) if s.success() => {},
+        _ => return (false, format!("download failed from {zip_url}")),
+    }
+    // Clear any previous streamline folder so Expand-Archive doesn't error.
+    let dest = dir.join("streamline");
+    let _ = std::fs::remove_dir_all(&dest);
+    // PowerShell Expand-Archive: ships with Win10+, no extra dep. Expand into
+    // the target directly; the SDK zip's internal structure (bin/x64/...) is
+    // preserved, which is what V4's auto-detect looks for.
+    let ps = Command::new("powershell").args([
+        "-NoProfile", "-NonInteractive", "-Command",
+        &format!("Expand-Archive -LiteralPath '{}' -DestinationPath '{}' -Force",
+            temp.display(), dest.display()),
+    ]).status();
+    let _ = std::fs::remove_file(&temp);
+    match ps {
+        Ok(s) if s.success() => {},
+        _ => return (false, "unzip failed (PowerShell Expand-Archive)".into()),
+    }
+    // Some releases unpack with a single top-level folder; flatten so
+    // sl.interposer.dll lives somewhere streamline_present() finds.
+    if !streamline_present() {
+        if let Ok(entries) = std::fs::read_dir(&dest) {
+            let subs: Vec<_> = entries.flatten().filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)).collect();
+            if subs.len() == 1 {
+                let only = subs[0].path();
+                if let Ok(inner) = std::fs::read_dir(&only) {
+                    for e in inner.flatten() {
+                        let from = e.path();
+                        let to = dest.join(e.file_name());
+                        let _ = std::fs::rename(&from, &to);
+                    }
+                    let _ = std::fs::remove_dir(&only);
+                }
+            }
+        }
+    }
+    if streamline_present() {
+        let _ = std::io::stderr().flush();
+        (true, "Streamline installed. DLSS + Frame Generation available on V4.".into())
+    } else {
+        (false, "unpacked, but sl.interposer.dll not found in the archive".into())
+    }
+}
+
 /// Detected GPU brand via `wmic path win32_videocontroller get name`.
 fn detect_gpu_name() -> String {
     static V: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -1256,6 +1349,11 @@ struct Status {
     hw_catalogue_gpus: Vec<(String, [u32; 3])>, // (name, est_fps[V1,V2,V3])
     hw_catalogue_cpus: Vec<String>,
     hw_catalogue_rams: Vec<String>,
+    /// NVIDIA Streamline SDK (DLSS Super Resolution + Frame Generation) status
+    /// for V4. True when sl.interposer.dll exists in `<install>\streamline\` or
+    /// `<install>\streamline\bin\x64\`. V4 auto-detects the folder on launch;
+    /// without it, DLSS/FG stays off and V4 falls back to the title's upscaler.
+    streamline_present: bool,
     /// Current backend pick and the full list for the Settings dropdown.
     backend_version: u32,
     backends: Vec<(u32, String)>,
@@ -1432,6 +1530,7 @@ fn compute_status(cfg: &Config) -> Status {
         hw_catalogue_gpus: HW_GPUS.iter().map(|g| (g.name.to_string(), g.est_fps)).collect(),
         hw_catalogue_cpus: HW_CPUS.iter().map(|c| c.name.to_string()).collect(),
         hw_catalogue_rams: HW_RAMS.iter().map(|r| r.name.to_string()).collect(),
+        streamline_present: streamline_present(),
         backend_version: cfg.backend_version,
         backends: BACKENDS.iter().map(|b| (b.0, b.2.to_string())).collect(),
         recent_crashes: recent_crash_count(10) as u32,
@@ -4524,6 +4623,26 @@ fn main() -> wry::Result<()> {
                         let s = compute_status(&ipc_cfg.lock().unwrap());
                         let _ = ipc_proxy.send_event(UserEvent::RunJs(js_call("onStatus", &s)));
                     }
+                }
+                "installStreamline" => {
+                    // Download + unpack NVIDIA's Streamline SDK next to the
+                    // launcher so V4 can engage DLSS + Frame Generation. Runs
+                    // on a worker thread so the UI stays responsive during the
+                    // download (10-50 MB over curl).
+                    let ipc_proxy2 = ipc_proxy.clone();
+                    let ipc_cfg2 = ipc_cfg.clone();
+                    std::thread::spawn(move || {
+                        #[cfg(windows)]
+                        let (ok, msg) = install_streamline();
+                        #[cfg(not(windows))]
+                        let (ok, msg): (bool, String) = (false, "Windows only".into());
+                        let payload = serde_json::json!({ "ok": ok, "message": msg });
+                        let _ = ipc_proxy2.send_event(UserEvent::RunJs(js_call("onStreamlineInstall", &payload)));
+                        // Push a fresh Status so the UI's "Installed / Not installed"
+                        // dot re-reads from streamline_present().
+                        let s = compute_status(&ipc_cfg2.lock().unwrap());
+                        let _ = ipc_proxy2.send_event(UserEvent::RunJs(js_call("onStatus", &s)));
+                    });
                 }
                 "markPrecachedManually" => {
                     // Escape hatch: user knows they've pre-cached but

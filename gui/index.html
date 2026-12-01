@@ -527,6 +527,15 @@
         </label>
         <div id="hwPreview" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line-2);border-radius:6px;background:rgba(255,255,255,.02);font-size:12px;color:var(--faint);white-space:pre-line">Pick a GPU/CPU/RAM to see estimated fps per backend.</div>
         <button type="button" class="btn pri" id="hwApplyBtn">Apply hardware profile</button>
+        <h3>DLSS / Frame Generation (V4)</h3>
+        <p class="hint">V4 (Foxhound) can use NVIDIA's Streamline SDK for DLSS Super Resolution and DLSS 3 Frame Generation in place of the title's own upscaling. The SDK is installed next to the launcher as <code>streamline/</code>. V4 auto-detects it. One-click Install downloads the latest release from NVIDIA's GitHub and unpacks it; no DLLs ship in our installer.</p>
+        <div class="field">
+          <span class="lbl">Streamline SDK</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span id="streamlineStatus" style="font-size:12px;color:var(--faint)">Checking…</span>
+            <button type="button" class="btn pri" id="streamlineInstallBtn">Install from NVIDIA</button>
+          </div>
+        </div>
         <h3>Game files</h3>
         <label class="field"><span class="lbl">Game executable</span>
           <div class="with-btn"><input class="mono" id="exeInput" placeholder="C:\path\to\game_scarlett_master.exe" spellcheck="false">
@@ -926,6 +935,12 @@
       hwSetDetected('hwGpuDetected', 'hwGpuInput', det[0]);
       hwSetDetected('hwCpuDetected', 'hwCpuInput', det[1]);
       hwSetDetected('hwRamDetected', 'hwRamInput', det[2]);
+    }
+    // Streamline SDK status dot — set from the Status roundtrip.
+    const slStatus = el('streamlineStatus');
+    if (slStatus) {
+      slStatus.textContent = s.streamline_present ? '✓ Installed — DLSS + Frame Gen available' : '✗ Not installed';
+      slStatus.style.color = s.streamline_present ? 'var(--ok)' : 'var(--warn)';
     }
     // Per-backend UI gating: grey settings the selected backend can't read.
     // V2 has no pre-cache subcommands (auto-warms on first play).
@@ -1384,6 +1399,24 @@
       });
     });
   });
+  el('streamlineInstallBtn')?.addEventListener('click', () => {
+    const btn = el('streamlineInstallBtn'); if (!btn) return;
+    const slStatus = el('streamlineStatus');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Downloading…';
+    if (slStatus) {
+      slStatus.textContent = 'Downloading Streamline SDK from NVIDIA GitHub…';
+      slStatus.style.color = 'var(--dim)';
+    }
+    call('installStreamline', {});
+    // onStreamlineInstall handler re-enables the button with the result.
+  });
+  window.onStreamlineInstall = (p) => {
+    const btn = el('streamlineInstallBtn');
+    if (btn) { btn.disabled = false; btn.textContent = p.ok ? 'Re-install / update' : 'Install from NVIDIA'; }
+    say('Streamline: ' + (p.message || (p.ok ? 'installed' : 'failed')));
+  };
   el('hwApplyBtn')?.addEventListener('click', () => {
     const btn = el('hwApplyBtn'); if (!btn) return;
     const pick = hwCurrentPick();
