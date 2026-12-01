@@ -501,6 +501,9 @@
 
     <div class="s-body">
       <div data-pane="game">
+        <h3>Last playtest session</h3>
+        <p class="hint">Frame-time stats from the most recent play session, captured automatically from the backend's own frame log. Only V1 and V2 write telemetry today — V3 and V4 sessions produce no numbers. Lower 1% low = fewer stutters.</p>
+        <div id="lastSessionPanel" style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--line-2);border-radius:6px;background:rgba(255,255,255,.02);font-size:12px;color:var(--faint)">No session recorded yet. Play once with V1 or V2 to populate this.</div>
         <h3>System check</h3>
         <p class="hint">One-glance look at your PC's game-ready state. Green = good. Amber = fixable. The launcher re-runs these checks every time you open Settings.</p>
         <div id="sysCheckList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px"></div>
@@ -939,6 +942,28 @@
       hwSetDetected('hwCpuDetected', 'hwCpuInput', det[1]);
       hwSetDetected('hwRamDetected', 'hwRamInput', det[2]);
     }
+    // Last playtest session panel — paint avg fps, 1% low, min, duration.
+    const sessPanel = el('lastSessionPanel');
+    if (sessPanel) {
+      if (s.last_session && typeof s.last_session === 'object') {
+        const ls = s.last_session;
+        const fmt = (n, d=1) => (typeof n === 'number' && isFinite(n)) ? n.toFixed(d) : '—';
+        const when = ls.when_unix ? new Date(ls.when_unix * 1000).toLocaleString() : '—';
+        const dur  = ls.duration_s ? (ls.duration_s < 60 ? `${Math.round(ls.duration_s)} s` : `${Math.round(ls.duration_s/60)} min`) : '—';
+        const colour = (fps) => fps >= 30 ? 'var(--ok)' : fps >= 25 ? 'var(--warn)' : 'var(--bad)';
+        sessPanel.innerHTML =
+          `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">` +
+          `<div><div style="color:var(--faint);font-size:11px">Average FPS</div><div style="color:${colour(ls.avg_fps||0)};font-size:18px;font-weight:600">${fmt(ls.avg_fps)}</div></div>` +
+          `<div><div style="color:var(--faint);font-size:11px">1% Low FPS</div><div style="color:${colour(ls.one_pct_low_fps||0)};font-size:18px;font-weight:600">${fmt(ls.one_pct_low_fps)}</div></div>` +
+          `<div><div style="color:var(--faint);font-size:11px">Min FPS</div><div style="color:${colour(ls.min_fps||0)};font-size:18px;font-weight:600">${fmt(ls.min_fps)}</div></div>` +
+          `</div>` +
+          `<div style="margin-top:8px;color:var(--dim)">${ls.frames||0} frames over ${dur} · p99 frame time ${fmt(ls.p99_frame_ms,2)} ms · recorded ${when}</div>`;
+      } else {
+        sessPanel.textContent = 'No session recorded yet. Play once with V1 or V2 (V3/V4 don\'t emit frame telemetry today) to populate this.';
+      }
+    }
+    // If a fresh bench result arrives while Settings is open, re-render.
+    window.onBenchStats = () => call('getStatus', {});
     // System check panel — paint each row as a status dot + label + hint.
     const sysList = el('sysCheckList');
     if (sysList && Array.isArray(s.sys_check)) {

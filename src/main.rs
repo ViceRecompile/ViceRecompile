@@ -1425,6 +1425,10 @@ struct Status {
     /// Each is detected per Status rebuild (every launch, every settings open).
     /// Values are (label, "ok"/"warn"/"unknown", hint for user).
     sys_check: Vec<(String, String, String)>,
+    /// Last playtest session's frame-time stats, parsed from the backend's
+    /// own CSV (V1 VICTORY_BENCH_CSV / V2 ANYXBOXX_FPS_CSV). None until a
+    /// session has run at least once on V1 or V2. V3/V4 don't write telemetry.
+    last_session: Option<serde_json::Value>,
     /// Current backend pick and the full list for the Settings dropdown.
     backend_version: u32,
     backends: Vec<(u32, String)>,
@@ -1603,6 +1607,7 @@ fn compute_status(cfg: &Config) -> Status {
         hw_catalogue_rams: HW_RAMS.iter().map(|r| r.name.to_string()).collect(),
         streamline_present: streamline_present(),
         sys_check: compute_sys_check(),
+        last_session: load_last_session(),
         backend_version: cfg.backend_version,
         backends: BACKENDS.iter().map(|b| (b.0, b.2.to_string())).collect(),
         recent_crashes: recent_crash_count(10) as u32,
@@ -2445,6 +2450,18 @@ fn launch_game(cfg: &Config, proxy: EventLoopProxy<UserEvent>) -> std::io::Resul
            .env(bcenv!("PIPELINE_WAIT_MS"), "1000");
     }
 
+    // Frame-time telemetry: V1 writes VICTORY_BENCH_CSV, V2 writes
+    // ANYXBOXX_FPS_CSV. Point both at a session CSV in the cache dir so
+    // whichever backend reads its own var produces real frame-interval data.
+    // Session-end parses it for avg/1%-low/min stats and surfaces them in
+    // Settings → Last session. V3/V4 don't write telemetry — their session
+    // panel stays empty but the file is still created harmlessly.
+    let bench_csv = bench_csv_path();
+    let _ = std::fs::remove_file(&bench_csv);
+    if let Some(p) = bench_csv.parent() { let _ = std::fs::create_dir_all(p); }
+    cmd.env("VICTORY_BENCH_CSV", &bench_csv);
+    cmd.env("ANYXBOXX_FPS_CSV", &bench_csv);
+
     // CREATE_NO_WINDOW (0x08000000) | HIGH_PRIORITY_CLASS (0x00000080): run
     // the compatibility layer headless and give it elevated scheduling priority
     // so background apps + Vice's own compile threads don't fight the title
@@ -2615,6 +2632,23 @@ fn launch_game(cfg: &Config, proxy: EventLoopProxy<UserEvent>) -> std::io::Resul
             }
             prune_old_play_logs();
         }
+        // Parse the frame-time CSV the backend wrote and persist last-session
+        // stats. V1 (Vice-Tay) writes 'frame,elapsed_ms,frame_ms,draws'; V2
+        // (AnyXboxX) writes a different schema but with a frame-interval
+        // column we also handle. Only runs when the file has rows beyond
+        // the header, so V3/V4 sessions produce no stats (handled in UI).
+        if let Some(stats) = parse_bench_csv(&bench_csv) {
+            let _ = save_last_session(&stats);
+            let _ = proxy2.send_event(UserEvent::RunJs(js_call("onBenchStats", &stats)));
+            log_event(&format!(
+                "bench: avg_fps={:.1} p99_frame_ms={:.1} min_fps={:.1} frames={} duration_s={:.0}",
+                stats.get("avg_fps").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                stats.get("p99_frame_ms").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                stats.get("min_fps").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                stats.get("frames").and_then(|v| v.as_u64()).unwrap_or(0),
+                stats.get("duration_s").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            ));
+        }
         let payload = serde_json::json!({
             "pid": pid,
             "exit_code": code,
@@ -2628,6 +2662,100 @@ fn launch_game(cfg: &Config, proxy: EventLoopProxy<UserEvent>) -> std::io::Resul
         let _ = proxy2.send_event(UserEvent::RunJs(js_call("onGameExit", &payload)));
     });
     Ok(pid)
+}
+
+/// Path the frame-time CSV is written to during a session. Lives in the
+/// launcher's cache dir so it survives a crash for post-mortem but is
+/// overwritten every session. Both backend env vars point here.
+fn bench_csv_path() -> PathBuf {
+    let base = dirs_local_cache().unwrap_or_else(std::env::temp_dir);
+    base.join("session-bench.csv")
+}
+
+/// Local cache base — %LOCALAPPDATA%\ViceRecompile\cache on Windows.
+fn dirs_local_cache() -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        if let Ok(p) = std::env::var("LOCALAPPDATA") {
+            return Some(PathBuf::from(p).join("ViceRecompile").join("cache"));
+        }
+    }
+    None
+}
+
+/// Last-session stats file. Persists across launches so Settings can show
+/// the most recent playtest result even after the launcher restarts.
+fn last_session_path() -> PathBuf {
+    let base = dirs_local_cache().unwrap_or_else(std::env::temp_dir);
+    base.join("last-session.json")
+}
+
+fn save_last_session(stats: &serde_json::Value) -> std::io::Result<()> {
+    let path = last_session_path();
+    if let Some(p) = path.parent() { let _ = std::fs::create_dir_all(p); }
+    std::fs::write(&path, serde_json::to_string_pretty(stats).unwrap_or_default())
+}
+
+fn load_last_session() -> Option<serde_json::Value> {
+    let bytes = std::fs::read(last_session_path()).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+/// Parse the frame-time CSV written by V1 (Vice-Tay) or V2 (AnyXboxX) and
+/// return {frames, duration_s, avg_fps, min_fps, p99_frame_ms, one_pct_low_fps}.
+/// Returns None if the file is missing, empty, or has no data rows.
+///
+/// shortcut: assumes the 'frame_ms' column is at a known offset; both
+/// backends happen to put per-frame interval in the 3rd column today. If
+/// that changes, header-sniff instead.
+fn parse_bench_csv(path: &std::path::Path) -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let mut lines = text.lines();
+    let header = lines.next()?;
+    // Find which column holds the per-frame interval in ms. V1: "frame_ms"
+    // (index 2). V2's header may differ — sniff for anything with 'ms' in
+    // the column name that isn't 'elapsed'.
+    let cols: Vec<&str> = header.split(',').collect();
+    let ms_col = cols.iter().position(|c| {
+        let c = c.trim().to_ascii_lowercase();
+        (c.contains("frame_ms") || c == "ms" || (c.contains("ms") && !c.contains("elapsed"))) && !c.contains("avg")
+    })?;
+    let mut intervals: Vec<f64> = Vec::new();
+    for line in lines {
+        let parts: Vec<&str> = line.split(',').collect();
+        if parts.len() <= ms_col { continue; }
+        if let Ok(ms) = parts[ms_col].trim().parse::<f64>() {
+            if ms > 0.0 && ms < 2000.0 { intervals.push(ms); }
+        }
+    }
+    if intervals.is_empty() { return None; }
+    let frames = intervals.len() as u64;
+    let total_ms: f64 = intervals.iter().sum();
+    let duration_s = total_ms / 1000.0;
+    let avg_frame_ms = total_ms / frames as f64;
+    let avg_fps = 1000.0 / avg_frame_ms;
+    let min_fps = 1000.0 / intervals.iter().cloned().fold(0.0_f64, f64::max).max(0.001);
+    // p99 frame-time = slowest 1% of frames; used as "1% low fps" too.
+    let mut sorted = intervals.clone();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let p99_idx = ((sorted.len() as f64) * 0.99) as usize;
+    let p99_frame_ms = sorted.get(p99_idx.min(sorted.len() - 1)).copied().unwrap_or(0.0);
+    let one_pct_low_fps = if p99_frame_ms > 0.0 { 1000.0 / p99_frame_ms } else { 0.0 };
+    let median_frame_ms = sorted.get(sorted.len() / 2).copied().unwrap_or(0.0);
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    Some(serde_json::json!({
+        "frames": frames,
+        "duration_s": duration_s,
+        "avg_fps": avg_fps,
+        "min_fps": min_fps,
+        "median_frame_ms": median_frame_ms,
+        "p99_frame_ms": p99_frame_ms,
+        "one_pct_low_fps": one_pct_low_fps,
+        "when_unix": ts,
+    }))
 }
 
 // --- ipc ------------------------------------------------------------------
