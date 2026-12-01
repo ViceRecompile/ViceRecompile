@@ -3782,9 +3782,10 @@ fn find_bundled_vice() -> String {
 /// entry: version number, install-dir filename, display label, CLI shape.
 /// Add a new tuple when a new backend is introduced.
 const BACKENDS: &[(u32, &str, &str, BackendCli)] = &[
-    (1, "Vice-V1.exe", "V1 — Compat backend (legacy)",    BackendCli::Execute),
-    (2, "Vice-V2.exe", "V2 — Compat backend (default)",   BackendCli::GameDir),
-    (3, "Vice-V3.exe", "V3 — Compat backend (alt A)",     BackendCli::Execute),
+    (1, "Vice-V1.exe", "V1 — Compat backend (legacy)",       BackendCli::Execute),
+    (2, "Vice-V2.exe", "V2 — Compat backend (default)",      BackendCli::GameDir),
+    (3, "Vice-V3.exe", "V3 — Compat backend (alt A)",        BackendCli::Execute),
+    (4, "Vice-V4.exe", "V4 — Compat backend (RTX / DLSS-FG)", BackendCli::GameDir),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]

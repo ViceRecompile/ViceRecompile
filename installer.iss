@@ -14,7 +14,7 @@
 ; Output: Output\ViceRecompile-setup.exe
 
 #define AppName        "ViceRecompile"
-#define AppVersion     "1.2.0"
+#define AppVersion     "1.3.0"
 #define AppExe         "ViceRecompile.exe"
 #define AppPublisher   "ViceRecompile"
 #define SourceDir      "release"
@@ -52,6 +52,7 @@ Source: "{#SourceDir}\ViceRecompile.exe";                DestDir: "{app}"; Flags
 Source: "{#SourceDir}\Vice-V1.exe";                      DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Vice-V2.exe";                      DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Vice-V3.exe";                      DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\Vice-V4.exe";                      DestDir: "{app}"; Flags: ignoreversion
 ; V2 engine sidecar (--victory-exe arg).
 Source: "{#SourceDir}\ViceCore.exe";                     DestDir: "{app}"; Flags: ignoreversion
 ; Vice-Diag.exe: Vice built with --features diagnostics, enables the real
@@ -78,11 +79,10 @@ Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait pos
 
 [InstallDelete]
 ; Purge pre-v1.0.1 stale backends from users upgrading from v1.0.0:
-; single Vice.exe layout (replaced by Vice-V<N>.exe), and Vice-V4.exe
-; (shipped in v1.0.0 only, removed v1.0.1). Keeps the install dir tidy
-; and stops the launcher's legacy fallback from picking an obsolete exe.
+; single Vice.exe layout (replaced by Vice-V<N>.exe). Keeps the install
+; dir tidy and stops the launcher's legacy fallback from picking an
+; obsolete exe. (V4 returned in v1.3.0 as Foxhound — no longer purged.)
 Type: files; Name: "{app}\Vice.exe"
-Type: files; Name: "{app}\Vice-V4.exe"
 Type: files; Name: "{app}\victory.exe"
 ; Stale launcher backups publish.ps1 leaves behind when swapping in-place.
 Type: files; Name: "{app}\ViceRecompile.exe.old_*"
