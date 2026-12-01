@@ -727,6 +727,73 @@ fn detect_cpu_name() -> String {
     }).clone()
 }
 
+/// System state checks shown in Settings → System check. Each returns a row
+/// (label, "ok"/"warn"/"unknown", one-line hint). Detection is cheap; this
+/// runs on every Status rebuild. Only returns checks that are detectable
+/// without admin rights or NVAPI (so ReBAR, which needs NVAPI/vendor tools,
+/// is deliberately omitted — detecting it reliably means shipping NVAPI).
+fn compute_sys_check() -> Vec<(String, String, String)> {
+    let mut rows: Vec<(String, String, String)> = Vec::new();
+    // Windows 11 22H2+ enables GPU Upload Heaps (D3D12 feature backends need).
+    #[cfg(windows)]
+    {
+        let build = windows_build().unwrap_or(0);
+        if build >= 22621 {
+            rows.push(("Windows 11 22H2+".into(), "ok".into(), format!("Build {build} — GPU Upload Heaps available.")));
+        } else if build >= 22000 {
+            rows.push(("Windows 11 22H2+".into(), "warn".into(), format!("Build {build} — update Windows for GPU Upload Heap support (Settings → Windows Update).")));
+        } else {
+            rows.push(("Windows 11 22H2+".into(), "warn".into(), format!("Build {build} — not Windows 11; some backend features unavailable.")));
+        }
+        // Hardware Accelerated GPU Scheduling (HwSchMode = 2 means on).
+        let hags = Command::new("reg").args([
+            "query", r"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
+            "/v", "HwSchMode",
+        ]).output().ok();
+        let hags_on = hags.as_ref().map(|o| String::from_utf8_lossy(&o.stdout).contains("0x2")).unwrap_or(false);
+        if hags_on {
+            rows.push(("Hardware-Accelerated GPU Scheduling".into(), "ok".into(), "HAGS enabled — lower GPU submission latency.".into()));
+        } else {
+            rows.push(("Hardware-Accelerated GPU Scheduling".into(), "warn".into(), "HAGS off — enable in Settings → System → Display → Graphics → Change default graphics settings, then reboot.".into()));
+        }
+        // Windows Game Mode (AutoGameModeEnabled = 1).
+        let gm = Command::new("reg").args([
+            "query", r"HKCU\Software\Microsoft\GameBar",
+            "/v", "AutoGameModeEnabled",
+        ]).output().ok();
+        let gm_on = gm.as_ref().map(|o| String::from_utf8_lossy(&o.stdout).contains("0x1")).unwrap_or(true);
+        if gm_on {
+            rows.push(("Windows Game Mode".into(), "ok".into(), "Game Mode on — Windows reserves scheduling for the title.".into()));
+        } else {
+            rows.push(("Windows Game Mode".into(), "warn".into(), "Game Mode off — enable in Settings → Gaming → Game Mode.".into()));
+        }
+        // NVIDIA driver version via nvidia-smi if present.
+        let drv = Command::new("nvidia-smi").args(["--query-gpu=driver_version", "--format=csv,noheader"]).output().ok();
+        let drv_ver = drv.and_then(|o| if o.status.success() {
+            let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            if s.is_empty() { None } else { Some(s) }
+        } else { None });
+        if let Some(v) = drv_ver {
+            let major: u32 = v.split('.').next().and_then(|p| p.parse().ok()).unwrap_or(0);
+            // 560+ (Oct 2024) added mature DLSS 3.7 + FG improvements. 570+ late 2025.
+            if major >= 560 {
+                rows.push(("NVIDIA driver".into(), "ok".into(), format!("v{v} — DLSS + Frame Gen features current.")));
+            } else {
+                rows.push(("NVIDIA driver".into(), "warn".into(), format!("v{v} — update to 560+ for DLSS 3 stability (GeForce Experience or nvidia.com/drivers).")));
+            }
+        } else {
+            rows.push(("NVIDIA driver".into(), "unknown".into(), "nvidia-smi not found — install NVIDIA driver or you're on a non-NVIDIA GPU (DLSS/FG unavailable).".into()));
+        }
+    }
+    // Streamline (duplicates the dedicated row but keeps a single-glance checklist).
+    if streamline_present() {
+        rows.push(("Streamline SDK (DLSS/FG)".into(), "ok".into(), "Installed — V4 will engage DLSS + Frame Gen.".into()));
+    } else {
+        rows.push(("Streamline SDK (DLSS/FG)".into(), "warn".into(), "Not installed — click Install in DLSS/FG row above (or NVIDIA-RTX/Streamline on GitHub).".into()));
+    }
+    rows
+}
+
 /// True when NVIDIA Streamline (sl.interposer.dll) is installed beside the
 /// launcher — either at `streamline\sl.interposer.dll` or the SDK's own
 /// `streamline\bin\x64\sl.interposer.dll` layout. V4 (Foxhound) finds either.
@@ -1354,6 +1421,10 @@ struct Status {
     /// `<install>\streamline\bin\x64\`. V4 auto-detects the folder on launch;
     /// without it, DLSS/FG stays off and V4 falls back to the title's upscaler.
     streamline_present: bool,
+    /// System-state checks surfaced in the Settings "System check" panel.
+    /// Each is detected per Status rebuild (every launch, every settings open).
+    /// Values are (label, "ok"/"warn"/"unknown", hint for user).
+    sys_check: Vec<(String, String, String)>,
     /// Current backend pick and the full list for the Settings dropdown.
     backend_version: u32,
     backends: Vec<(u32, String)>,
@@ -1531,6 +1602,7 @@ fn compute_status(cfg: &Config) -> Status {
         hw_catalogue_cpus: HW_CPUS.iter().map(|c| c.name.to_string()).collect(),
         hw_catalogue_rams: HW_RAMS.iter().map(|r| r.name.to_string()).collect(),
         streamline_present: streamline_present(),
+        sys_check: compute_sys_check(),
         backend_version: cfg.backend_version,
         backends: BACKENDS.iter().map(|b| (b.0, b.2.to_string())).collect(),
         recent_crashes: recent_crash_count(10) as u32,

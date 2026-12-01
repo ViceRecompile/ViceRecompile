@@ -501,6 +501,9 @@
 
     <div class="s-body">
       <div data-pane="game">
+        <h3>System check</h3>
+        <p class="hint">One-glance look at your PC's game-ready state. Green = good. Amber = fixable. The launcher re-runs these checks every time you open Settings.</p>
+        <div id="sysCheckList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px"></div>
         <h3>Hardware profile</h3>
         <p class="hint">Pick what is in your PC. Type to search, use chips to filter, click the detected hint to auto-fill. Apply writes the tuned Settings.</p>
         <label class="field"><span class="lbl">GPU</span>
@@ -935,6 +938,29 @@
       hwSetDetected('hwGpuDetected', 'hwGpuInput', det[0]);
       hwSetDetected('hwCpuDetected', 'hwCpuInput', det[1]);
       hwSetDetected('hwRamDetected', 'hwRamInput', det[2]);
+    }
+    // System check panel — paint each row as a status dot + label + hint.
+    const sysList = el('sysCheckList');
+    if (sysList && Array.isArray(s.sys_check)) {
+      sysList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      const colour = { ok: 'var(--ok)', warn: 'var(--warn)', unknown: 'var(--faint)' };
+      const glyph  = { ok: '✓', warn: '!', unknown: '?' };
+      for (const [label, state, hint] of s.sys_check) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.02)';
+        const dot = document.createElement('span');
+        dot.textContent = glyph[state] || '?';
+        dot.style.cssText = `color:${colour[state] || 'var(--faint)'};font-weight:bold;min-width:1em`;
+        const text = document.createElement('div');
+        text.style.cssText = 'flex:1;min-width:0';
+        const name = document.createElement('div'); name.textContent = label; name.style.fontWeight = '600';
+        const sub  = document.createElement('div'); sub.textContent  = hint;  sub.style.color = 'var(--dim)';
+        text.appendChild(name); text.appendChild(sub);
+        row.appendChild(dot); row.appendChild(text);
+        frag.appendChild(row);
+      }
+      sysList.appendChild(frag);
     }
     // Streamline SDK status dot — set from the Status roundtrip.
     const slStatus = el('streamlineStatus');
