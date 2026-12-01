@@ -2461,6 +2461,10 @@ fn launch_game(cfg: &Config, proxy: EventLoopProxy<UserEvent>) -> std::io::Resul
     if let Some(p) = bench_csv.parent() { let _ = std::fs::create_dir_all(p); }
     cmd.env("VICTORY_BENCH_CSV", &bench_csv);
     cmd.env("ANYXBOXX_FPS_CSV", &bench_csv);
+    // Show live FPS in the game window title (V1 VICTORY_FPS=1, V2 ANYXBOXX_FPS=1).
+    // Lets a screenshot of the window verify framerate without an overlay app.
+    cmd.env("VICTORY_FPS", "1");
+    cmd.env("ANYXBOXX_FPS", "1");
 
     // CREATE_NO_WINDOW (0x08000000) | HIGH_PRIORITY_CLASS (0x00000080): run
     // the compatibility layer headless and give it elevated scheduling priority
