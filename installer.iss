@@ -4,7 +4,7 @@
 ; Download the prebuilt installer from the Releases page instead:
 ;   https://github.com/ViceRecompile/ViceRecompile/releases/latest
 ; Compiling this .iss requires a staged `release/` folder with built
-; binaries (Vice-V1/V2/V3.exe, ViceCore.exe, ViceRecompile.exe, etc.)
+; binaries (Vice.exe, ViceRecompile.exe, etc.)
 ; which are build output and not shipped in the git repo.
 ;
 ; Maintainer build: run publish.ps1 in the RELEASE folder — it handles
@@ -14,7 +14,7 @@
 ; Output: Output\ViceRecompile-setup.exe
 
 #define AppName        "ViceRecompile"
-#define AppVersion     "1.7.0"
+#define AppVersion     "2.0.0"
 #define AppExe         "ViceRecompile.exe"
 #define AppPublisher   "ViceRecompile"
 #define SourceDir      "release"
@@ -48,19 +48,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "{#SourceDir}\ViceRecompile.exe";                DestDir: "{app}"; Flags: ignoreversion
-; Four compat backends, selectable from the launcher's Backend dropdown.
-Source: "{#SourceDir}\Vice-V1.exe";                      DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\Vice-V2.exe";                      DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\Vice-V3.exe";                      DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\Vice-V4.exe";                      DestDir: "{app}"; Flags: ignoreversion
-; V2 engine sidecar (--victory-exe arg).
-Source: "{#SourceDir}\ViceCore.exe";                     DestDir: "{app}"; Flags: ignoreversion
-; Vice-Diag.exe: Vice built with --features diagnostics, enables the real
-; code paths behind the diag format-log switch + other diag-only switches. The
-; launcher auto-swaps to this binary when rtv_format_log is on; costs ~5-10%
-; fps while in use. Shipped so the detector that catches the banding Known
-; Problem (and other diag-gated bugs) actually runs.
-Source: "{#SourceDir}\Vice-Diag.exe";                    DestDir: "{app}"; Flags: ignoreversion
+; The single compat backend: vice.exe (our Darner rebrand), renamed.
+Source: "{#SourceDir}\Vice.exe";                         DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\ViceRecompile.ico";                DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.txt";                       DestDir: "{app}"; Flags: ignoreversion
 ; Stub DLLs the title imports but the compatibility layer doesn't provide.
@@ -78,11 +67,12 @@ Name: "{autodesktop}\{#AppName}";  Filename: "{app}\{#AppExe}"; IconFilename: "{
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [InstallDelete]
-; Purge pre-v1.0.1 stale backends from users upgrading from v1.0.0:
-; single Vice.exe layout (replaced by Vice-V<N>.exe). Keeps the install
-; dir tidy and stops the launcher's legacy fallback from picking an
-; obsolete exe. (V4 returned in v1.3.0 as Foxhound — no longer purged.)
-Type: files; Name: "{app}\Vice.exe"
+; Purge the old multi-backend layout (Vice-V1..V4 + V2's sidecar), replaced
+; by the single Vice.exe.
+Type: files; Name: "{app}\Vice-V*.exe"
+Type: files; Name: "{app}\Vice-V*.exe.old_*"
+Type: files; Name: "{app}\ViceCore.exe"
+Type: files; Name: "{app}\Vice-Diag.exe"
 Type: files; Name: "{app}\victory.exe"
 ; Stale launcher backups publish.ps1 leaves behind when swapping in-place.
 Type: files; Name: "{app}\ViceRecompile.exe.old_*"

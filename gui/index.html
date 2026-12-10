@@ -5,776 +5,861 @@
 <title>ViceRecompile — Grand Theft Auto VI</title>
 <link rel="icon" href="favicon.png">
 <style>
-  /* ── Theme: "Noir" — black-and-white photo, one signal colour ─────────── */
+  /* ── Theme: "Ocean Drive" — midnight ink, one sunset gradient ───────── */
   :root {
-    color-scheme: dark;   /* themes native select popups, scrollbars, number spinners */
-    --bg: #0a0b0d;
-    --solid: #111216;
-    --panel: rgba(14, 15, 18, .74);
-    --raise: rgba(255, 255, 255, .05);
-    --line: rgba(255, 255, 255, .09);
-    --line-2: rgba(255, 255, 255, .2);
-    --text: #f2f0ea;
-    --dim: #a9a7a0;
-    --faint: #72716c;
-    --accent: #c8f04a;
-    --accent-ink: #10150a;
-    --ok: #74dd92;
-    --warn: #ffc04d;
-    --bad: #ff6f6f;
-    --display: 'Bahnschrift', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
-    --body: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-    --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+    color-scheme: dark;
+    --ink: #080a11;
+    --rail: #0c0f19;
+    --card: #11141f;
+    --card-2: #171b29;
+    --well: #0b0d16;
+    --edge: rgba(160, 175, 230, .09);
+    --edge-2: rgba(160, 175, 230, .18);
+    --text: #eef0f7;
+    --soft: #a2a9bd;
+    --mute: #646b82;
+    --sun: #ff6b4a;
+    --sun-hi: #ff8a5c;
+    --sun-grad: linear-gradient(115deg, #ffb347 0%, #ff6b4a 48%, #ff3d7f 100%);
+    --sun-ink: #1a0a06;
+    --ok: #3ad7a0;
+    --warn: #ffbe4d;
+    --bad: #ff5b7b;
+    --head: 'Franklin Gothic Medium', 'Arial Narrow', 'Segoe UI', sans-serif;
+    --body: 'Corbel', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Cascadia Code', 'Cascadia Mono', Consolas, monospace;
+    --r: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
   html, body {
-    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
-    font: 13.5px/1.5 var(--body); user-select: none; -webkit-font-smoothing: antialiased;
+    height: 100%; overflow: hidden; background: var(--ink); color: var(--text);
+    font: 15px/1.5 var(--body); user-select: none; -webkit-font-smoothing: antialiased;
+    font-variant-numeric: lining-nums;   /* Corbel's default old-style figures make 0 look like o */
   }
+  input, select { font-variant-numeric: lining-nums; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
-  button[disabled] { cursor: not-allowed; opacity: .4; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  code { font: 12px var(--mono); padding: 1px 5px; border-radius: 4px; background: var(--raise); color: var(--text); }
+  button[disabled] { cursor: not-allowed; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 6px; }
+  code { font: 12.5px var(--mono); padding: 1px 6px; border-radius: 5px; background: var(--card-2); }
+  em { font-style: normal; color: var(--text); }
   .mono { font-family: var(--mono); }
   [data-tone="ok"] { color: var(--ok); } [data-tone="warn"] { color: var(--warn); } [data-tone="bad"] { color: var(--bad); }
-  ::-webkit-scrollbar { width: 10px; }
-  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
-  h2, h3, .cap { font: 600 11px/1.2 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
-
-  /* ── Backdrop ───────────────────────────────────────────────────────── */
-  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
-  .bg-img {
-    position: absolute; inset: -2%;
-    /* second url only matters when previewing the file straight from disk */
-    background: url("banner.png") 40% 35% / cover no-repeat, url("../ViceRecompile_banner.png") 40% 35% / cover no-repeat;
-    animation: drift 50s ease-in-out infinite alternate;
-  }
-  @keyframes drift { to { transform: scale(1.05) translate(-1%, -.6%); } }
-  .bg::after {
-    content: ''; position: absolute; inset: 0;
-    background:
-      linear-gradient(90deg, rgba(10,11,13,.93) 0%, rgba(10,11,13,.5) 36%, rgba(10,11,13,.2) 60%, rgba(10,11,13,.82) 100%),
-      linear-gradient(180deg, rgba(10,11,13,.55) 0%, rgba(10,11,13,.05) 28%, rgba(10,11,13,.86) 76%, var(--bg) 100%);
-  }
+  ::-webkit-scrollbar { width: 12px; }
+  ::-webkit-scrollbar-thumb { background: rgba(160,175,230,.16); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+  .eyebrow { font: 13px/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
   /* ── Buttons ────────────────────────────────────────────────────────── */
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px;
-    border-radius: 8px; border: 1px solid var(--line-2); background: var(--raise);
-    font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .15s, border-color .15s, color .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px;
+    border-radius: 10px; background: var(--card-2); border: 1px solid var(--edge-2);
+    font-weight: 700; font-size: 14px; white-space: nowrap; transition: background .15s, border-color .15s, color .15s, transform .1s;
   }
-  .btn:not([disabled]):hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.34); }
-  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
-  .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .btn.pri:not([disabled]):hover { background: #d6fb62; border-color: #d6fb62; }
-  .btn.ghost { border-color: transparent; background: none; color: var(--dim); }
-  .btn.ghost:not([disabled]):hover { color: var(--text); background: var(--raise); border-color: transparent; }
-  .btn.danger { color: var(--bad); border-color: rgba(255,111,111,.4); background: rgba(255,111,111,.08); }
-  .btn.danger:not([disabled]):hover { background: rgba(255,111,111,.18); border-color: var(--bad); }
+  .btn:not([disabled]):hover { border-color: rgba(160,175,230,.34); background: #1e2335; }
+  .btn:not([disabled]):active { transform: translateY(1px); }
+  .btn.sm { height: 30px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .btn.sun { background: var(--sun-grad); border: 0; color: var(--sun-ink); }
+  .btn.sun:not([disabled]):hover { filter: brightness(1.08); background: var(--sun-grad); }
+  .btn.quiet { background: none; border-color: transparent; color: var(--soft); }
+  .btn.quiet:not([disabled]):hover { background: var(--card-2); color: var(--text); border-color: transparent; }
+  .btn.danger { color: var(--bad); background: rgba(255,91,123,.07); border-color: rgba(255,91,123,.3); }
+  .btn.danger:not([disabled]):hover { background: rgba(255,91,123,.16); border-color: var(--bad); }
   .btn.flash { border-color: var(--warn); color: var(--warn); }
-  .btn svg, .play svg { width: 16px; height: 16px; flex: none; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* ── Shell ──────────────────────────────────────────────────────────── */
-  .app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; }
-  .top {
-    flex: none; height: 44px; display: flex; align-items: center; gap: 12px; padding-left: 16px;
-    border-bottom: 1px solid var(--line); background: rgba(10,11,13,.6); backdrop-filter: blur(14px); -webkit-app-region: drag;
+  /* ── Shell: rail + main ─────────────────────────────────────────────── */
+  .app { height: 100vh; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  .rail { display: flex; flex-direction: column; background: var(--rail); border-right: 1px solid var(--edge); min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 20px 20px 22px; -webkit-app-region: drag; }
+  .brand img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; box-shadow: 0 0 0 1px var(--edge-2), 0 8px 24px rgba(255,107,74,.18); }
+  .wordmark { font: 17px/1 var(--head); letter-spacing: .08em; text-transform: uppercase; }
+  .wordmark span { display: block; margin-top: 4px; font: 12px/1 var(--body); letter-spacing: .02em; text-transform: none; color: var(--mute); }
+  .nav { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+  .nav button {
+    position: relative; display: flex; align-items: center; gap: 14px; height: 46px; padding: 0 14px; border-radius: 11px;
+    color: var(--soft); font-size: 15.5px; font-weight: 700; text-align: left; transition: background .15s, color .15s;
   }
-  .mark { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; box-shadow: 0 0 0 1px var(--line-2); }
-  .word { font: 300 14px/1 var(--display); letter-spacing: .22em; }
-  .word b { font-weight: 700; }
-  .tag { font: 11px var(--mono); color: var(--faint); padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; }
-  .grow { flex: 1; }
-  .win { display: flex; height: 100%; -webkit-app-region: no-drag; }
-  .win button { width: 46px; color: var(--dim); display: grid; place-items: center; transition: background .15s, color .15s; }
-  .win button:hover { background: rgba(255,255,255,.08); color: var(--text); }
-  .win button.x:hover { background: #d43a4c; color: #fff; }
+  .nav button:hover { background: var(--card); color: var(--text); }
+  .nav button[aria-current="page"] { background: var(--card-2); color: var(--text); }
+  .nav button[aria-current="page"]::before { content: ''; position: absolute; left: -12px; top: 11px; bottom: 11px; width: 4px; border-radius: 0 4px 4px 0; background: var(--sun-grad); }
+  .nav button[aria-current="page"] svg { stroke: var(--sun); }
+  .nav .dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .nav-sep { height: 1px; margin: 12px 14px; background: var(--edge); }
+  .rail-foot { margin-top: auto; padding: 16px 20px 18px; border-top: 1px solid var(--edge); font-size: 12.5px; color: var(--mute); line-height: 1.45; }
+  .rail-foot b { color: var(--soft); font-family: var(--mono); font-weight: 400; }
+
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .titlebar { flex: none; height: 40px; display: flex; align-items: stretch; justify-content: flex-end; -webkit-app-region: drag; }
+  .win { display: flex; -webkit-app-region: no-drag; }
+  .win button { width: 48px; color: var(--mute); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .win button:hover { background: var(--card-2); color: var(--text); }
+  .win button.x:hover { background: #e0344f; color: #fff; }
   .win svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 1.3; fill: none; }
+  .pages { flex: 1; min-height: 0; overflow-y: auto; padding: 0 36px 32px; }
+  .page { max-width: 1120px; margin: 0 auto; }
+  .page-head { display: flex; align-items: flex-end; gap: 20px; padding: 6px 0 22px; }
+  .page-head h1 { font: 34px/1 var(--head); letter-spacing: .01em; }
+  .page-head p { margin-top: 8px; max-width: 640px; color: var(--soft); }
+  .page-head > div { flex: 1; }
 
-  #bisectBar {
-    flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 20px;
-    background: rgba(255,192,77,.1); border-bottom: 1px solid rgba(255,192,77,.3); font-size: 13px;
+  /* ── Cards & forms ──────────────────────────────────────────────────── */
+  .card { background: var(--card); border: 1px solid var(--edge); border-radius: var(--r); padding: 22px 24px; }
+  .card + .card { margin-top: 16px; }
+  .card-h { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .card-h h2 { font: 20px/1.15 var(--head); letter-spacing: .01em; }
+  .card-h .num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sun-grad); color: var(--sun-ink); font: 14px/1 var(--head); }
+  .card-h .btn { margin-left: auto; }
+  .lead { color: var(--soft); margin-bottom: 6px; }
+  .hint { margin-top: 6px; font-size: 13.5px; color: var(--mute); line-height: 1.5; }
+  .field { display: block; margin-top: 18px; }
+  .field > .lbl { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 700; color: var(--soft); }
+  input:not([type]), input[type="text"], input[type="number"], select {
+    width: 100%; height: 42px; padding: 0 14px; border-radius: 10px; background: var(--well); color: var(--text);
+    border: 1px solid var(--edge-2); font: 15px var(--body); user-select: text; transition: border-color .15s;
   }
-  #bisectBar b { color: var(--warn); }
-  #bisectHint { flex: 1; min-width: 200px; color: var(--dim); }
-
-  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 20px 24px; }
-
-  /* ── Hero column ────────────────────────────────────────────────────── */
-  .hero { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
-  .notice {
-    flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 10px;
-    background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line); border-left: 3px solid var(--warn);
-    font-size: 12.5px; line-height: 1.45; color: var(--dim);
+  input.mono { font: 13px var(--mono); }
+  input:hover, select:hover { border-color: rgba(160,175,230,.3); }
+  input:focus, select:focus { border-color: var(--sun); outline: none; box-shadow: 0 0 0 3px rgba(255,107,74,.15); }
+  .with-btn { display: flex; gap: 10px; }
+  .with-btn input { flex: 1; min-width: 0; }
+  .with-btn .btn { height: 42px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+  .opt { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-top: 1px solid var(--edge); cursor: pointer; }
+  .opt:first-of-type { margin-top: 10px; }
+  .opt > span { flex: 1; min-width: 0; }
+  .opt b { display: block; font-size: 15px; }
+  .opt small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--mute); line-height: 1.45; }
+  input[type="checkbox"] {
+    appearance: none; flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; cursor: pointer;
+    background: var(--card-2); border: 1px solid var(--edge-2); transition: background .15s, border-color .15s;
   }
-  .notice[data-tone="bad"] { border-left-color: var(--bad); color: var(--dim); }
-  .notice > span { flex: 1; min-width: 0; }
-  .notice b { color: var(--text); font-weight: 600; }
-  .n-act { flex: none; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  input[type="checkbox"]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--mute); transition: transform .18s cubic-bezier(.3,.7,.3,1), background .15s; }
+  input[type="checkbox"]:checked { background: var(--sun-grad); border-color: transparent; }
+  input[type="checkbox"]:checked::after { transform: translateX(18px); background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { height: 30px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--edge-2); color: var(--soft); font-size: 13px; font-weight: 700; transition: all .15s; }
+  .chip:hover { color: var(--text); border-color: rgba(160,175,230,.34); }
+  .chip.active { color: var(--sun-ink); background: var(--sun-grad); border-color: transparent; }
+  .detected { display: inline-block; margin-top: 7px; font-size: 13px; color: var(--sun-hi); cursor: pointer; }
+  .detected:empty { display: none; }
+  .detected:hover { text-decoration: underline; }
 
-  .hero-main { margin-top: auto; padding-top: 20px; }
-  .kicker {
-    display: inline-flex; align-items: center; gap: 9px; height: 28px; padding: 0 12px 0 10px; margin-bottom: 14px;
-    border: 1px solid var(--line-2); border-radius: 99px; background: var(--panel); backdrop-filter: blur(12px);
-    font: 600 11px/1 var(--display); letter-spacing: .14em; text-transform: uppercase;
+  /* ── Home ───────────────────────────────────────────────────────────── */
+  .hero {
+    position: relative; overflow: hidden; border-radius: 20px; min-height: 380px; height: 48vh; max-height: 520px;
+    display: flex; align-items: flex-end; padding: 34px 36px; border: 1px solid var(--edge);
   }
-  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-  .kicker.ready .live { background: var(--accent); animation: ping 2s infinite; }
-  .kicker.setup .live { background: var(--warn); }
-  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(200,240,74,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(200,240,74,0); } }
-  h1 {
-    font: 700 clamp(40px, 5.6vw, 84px)/.9 var(--display); font-stretch: 75%; letter-spacing: -.005em;
-    text-transform: uppercase; text-shadow: 0 6px 40px rgba(0,0,0,.7);
+  .hero-img {
+    position: absolute; inset: 0;
+    /* second url only matters when previewing the file straight from disk */
+    background: url("banner.png") 50% 38% / cover no-repeat, url("../ViceRecompile_banner.png") 50% 38% / cover no-repeat;
+    animation: drift 60s ease-in-out infinite alternate;
   }
-  .sub { margin-top: 10px; font: 600 12px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
-  .lede { margin-top: 14px; max-width: 520px; font-size: 14.5px; line-height: 1.6; color: var(--dim); text-shadow: 0 1px 10px rgba(0,0,0,.9); }
-
-  .go { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; margin-top: 22px; }
+  @keyframes drift { to { transform: scale(1.06); } }
+  .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      linear-gradient(0deg, rgba(8,10,17,.97) 0%, rgba(8,10,17,.6) 34%, rgba(8,10,17,0) 70%),
+      linear-gradient(90deg, rgba(8,10,17,.75) 0%, rgba(8,10,17,0) 55%),
+      radial-gradient(120% 70% at 100% 100%, rgba(255,90,90,.22), transparent 60%);
+  }
+  .hero-body { position: relative; z-index: 1; flex: 1; display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+  .hero-text { flex: 1; min-width: 300px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 9px; height: 30px; padding: 0 14px 0 12px; margin-bottom: 16px;
+    border-radius: 99px; background: rgba(8,10,17,.6); backdrop-filter: blur(10px); border: 1px solid var(--edge-2);
+    font-size: 13.5px; font-weight: 700;
+  }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+  .pill.ready i { background: var(--ok); box-shadow: 0 0 0 0 rgba(58,215,160,.6); animation: pulse 2.2s infinite; }
+  .pill.setup i { background: var(--warn); }
+  @keyframes pulse { 70%, 100% { box-shadow: 0 0 0 9px rgba(58,215,160,0); } }
+  .hero h2 { font: clamp(40px, 5vw, 66px)/.95 var(--head); letter-spacing: -.005em; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .hero-sub { margin-top: 12px; font-size: 16px; color: var(--soft); text-shadow: 0 1px 10px rgba(0,0,0,.9); }
   .play {
-    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 62px; min-width: 210px; padding: 0 32px;
-    border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
-    font: 700 24px/1 var(--display); font-stretch: 80%; letter-spacing: .1em; text-transform: uppercase;
-    box-shadow: 0 12px 44px rgba(200,240,74,.22); transition: transform .12s, background .15s, box-shadow .2s;
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 14px; height: 68px; min-width: 230px; padding: 0 38px;
+    border-radius: 99px; background: var(--sun-grad); color: var(--sun-ink);
+    font: 26px/1 var(--head); letter-spacing: .12em; text-transform: uppercase;
+    box-shadow: 0 14px 50px rgba(255,90,80,.38), inset 0 1px 0 rgba(255,255,255,.35); transition: transform .12s, box-shadow .2s, filter .15s;
   }
-  .play svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
-  .play:not([disabled]):hover { transform: translateY(-1px); background: #d6fb62; box-shadow: 0 16px 52px rgba(200,240,74,.34); }
-  .play:not([disabled]):active { transform: translateY(1px); }
-  .play.stop { background: var(--panel); color: var(--text); border-color: var(--line-2); box-shadow: none; backdrop-filter: blur(12px); }
-  .play.stop:not([disabled]):hover { background: rgba(255,111,111,.14); border-color: var(--bad); box-shadow: none; }
-  .play[disabled] { background: rgba(255,255,255,.07); border-color: var(--line); color: var(--faint); box-shadow: none; opacity: 1; }
+  .play svg { width: 20px; height: 20px; fill: currentColor; }
+  .play:not([disabled]):hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 18px 60px rgba(255,90,80,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+  .play:not([disabled]):active { transform: translateY(0); }
+  .play.stop { background: rgba(8,10,17,.7); color: var(--text); border: 1px solid var(--edge-2); box-shadow: none; backdrop-filter: blur(10px); }
+  .play.stop:not([disabled]):hover { border-color: var(--bad); color: var(--bad); box-shadow: none; filter: none; }
+  .play[disabled] { background: var(--card-2); color: var(--mute); box-shadow: none; opacity: 1; }
 
-  /* Launch sequence — the loading screen between Play and the game window */
-  .launch {
-    flex: 1 1 320px; max-width: 480px; min-width: 0; padding: 12px 14px; border-radius: 10px;
-    background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--line);
-  }
-  .launch-h { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-  .launch-h .mono { margin-left: auto; font-size: 12px; color: var(--dim); }
-  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  .launch { margin-top: 16px; padding: 18px 22px; border-radius: var(--r); background: var(--card); border: 1px solid var(--edge); }
+  .launch-h { display: flex; align-items: center; gap: 12px; font: 18px/1 var(--head); }
+  .launch-h .mono { margin-left: auto; font-size: 13px; color: var(--soft); }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--edge-2); border-top-color: var(--sun); animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .launch[data-state="live"] .spin { border: 0; background: var(--accent); animation: ping 2s infinite; width: 9px; height: 9px; margin: 0 2px; }
-  .launch[data-state="err"] { border-color: rgba(255,111,111,.45); }
-  .launch[data-state="err"] .spin { border: 0; background: var(--bad); animation: none; width: 9px; height: 9px; margin: 0 2px; }
-  .steps { display: flex; gap: 6px; list-style: none; margin: 10px 0 8px; }
-  .steps li { flex: 1; padding-top: 7px; border-top: 2px solid var(--line-2); font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .steps li.done { border-color: var(--accent); color: var(--dim); }
-  .steps li.now { border-color: var(--text); color: var(--text); }
-  .launch[data-state="err"] .steps { display: none; }
-  #launchLine { font: 11.5px/1.5 var(--mono); color: var(--dim); overflow-wrap: anywhere; max-height: 5.2em; overflow-y: auto; }
-  .launch[data-state="err"] #launchLine { margin-top: 8px; color: var(--text); user-select: text; }
+  .launch[data-state="live"] .spin { border: 0; width: 10px; height: 10px; margin: 0 3px; background: var(--ok); animation: pulse 2.2s infinite; }
+  .launch[data-state="err"] { border-color: rgba(255,91,123,.45); }
+  .launch[data-state="err"] .spin { border: 0; width: 10px; height: 10px; margin: 0 3px; background: var(--bad); animation: none; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; list-style: none; margin: 16px 0 10px; }
+  .steps li { padding-top: 9px; border-top: 3px solid var(--card-2); font-size: 13.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .steps li.done { border-image: var(--sun-grad) 1; color: var(--soft); }
+  .steps li.now { border-color: var(--text); color: var(--text); font-weight: 700; }
+  .launch[data-state="err"] .steps, .launch[data-state="err"] .track { display: none; }
+  #launchLine { margin-top: 8px; font: 12.5px/1.5 var(--mono); color: var(--soft); overflow-wrap: anywhere; max-height: 5.4em; overflow-y: auto; }
+  .launch[data-state="err"] #launchLine { color: var(--text); user-select: text; }
 
-  /* ── Side column ────────────────────────────────────────────────────── */
-  .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-  .card { flex: none; padding: 12px 14px; border-radius: 12px; background: var(--panel); backdrop-filter: blur(18px) saturate(1.1); border: 1px solid var(--line); }
-  .card > h2 { margin-bottom: 6px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; border-top: 1px solid var(--line); }
-  .card > h2 + .row { border-top: 0; }
-  .k { flex: none; font-size: 12.5px; color: var(--dim); }
-  .v { min-width: 0; font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row select { width: auto; max-width: 230px; height: 30px; font-size: 12.5px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  .tile {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px; border-radius: var(--r); text-align: left;
+    background: var(--card); border: 1px solid var(--edge); transition: border-color .15s, background .15s, transform .12s;
+  }
+  .tile:hover { border-color: var(--edge-2); background: var(--card-2); transform: translateY(-1px); }
+  .tile .eyebrow { display: flex; align-items: center; justify-content: space-between; }
+  .tile .eyebrow svg { width: 14px; height: 14px; stroke: var(--mute); stroke-width: 2; fill: none; }
+  .tile b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .tools .btn { justify-content: flex-start; min-width: 0; padding: 0 10px; }
-  .lbl-t { overflow: hidden; text-overflow: ellipsis; }
-  .progress { margin-bottom: 12px; }
-  .p-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  #cacheTitleText { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .notices { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .notice {
+    display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 12px;
+    background: rgba(255,190,77,.06); border: 1px solid rgba(255,190,77,.22); font-size: 14px; color: var(--soft);
+  }
+  .notice::before { content: '!'; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--warn); color: #1d1405; font: 14px/1 var(--head); }
+  .notice[data-tone="bad"] { background: rgba(255,91,123,.06); border-color: rgba(255,91,123,.25); color: var(--soft); }
+  .notice[data-tone="bad"]::before { background: var(--bad); color: #fff; }
+  .notice > span { flex: 1; min-width: 0; }
+  .notice b { color: var(--text); }
+  .n-act { flex: none; display: flex; gap: 6px; }
+
+  /* ── Graphics ───────────────────────────────────────────────────────── */
+  .gfx { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: start; }
+  .gfx .card + .card { margin-top: 0; }
+  #hwPreview { margin: 18px 0 14px; padding: 14px 16px; border-radius: 10px; background: var(--well); border: 1px dashed var(--edge-2); font-size: 14px; color: var(--soft); white-space: pre-line; }
+  .presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .preset {
+    display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; text-align: left;
+    background: var(--well); border: 1px solid var(--edge-2); transition: border-color .15s, background .15s;
+  }
+  .preset:hover { border-color: rgba(160,175,230,.34); }
+  .preset b { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+  .preset small { font-size: 13px; color: var(--mute); line-height: 1.4; }
+  .pips { display: flex; gap: 3px; }
+  .pips i { width: 12px; height: 4px; border-radius: 2px; background: var(--card-2); }
+  .preset[data-q="1"] .pips i:nth-child(-n+1), .preset[data-q="2"] .pips i:nth-child(-n+2), .preset[data-q="3"] .pips i:nth-child(-n+3),
+  .preset[data-q="4"] .pips i:nth-child(-n+4), .preset[data-q="5"] .pips i:nth-child(-n+5), .preset[data-q="6"] .pips i:nth-child(-n+6) { background: var(--sun); }
+  .preset.active { border-color: var(--sun); background: linear-gradient(160deg, rgba(255,107,74,.13), rgba(255,61,127,.04)); box-shadow: 0 0 0 1px var(--sun) inset; }
+  .preset.wide { grid-column: span 2; }
+
+  /* ── Cache ──────────────────────────────────────────────────────────── */
+  .stepcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .stepcards .card + .card { margin-top: 0; }
+  .stepcards .card { display: flex; flex-direction: column; }
+  .stepcards p { flex: 1; margin: 6px 0 18px; color: var(--soft); font-size: 14px; }
+  .stepcards .btn { align-self: flex-start; }
+  .progress { margin-bottom: 16px; }
+  .p-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  #cacheTitleText { flex: 1; min-width: 0; font: 18px/1.2 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .progress.err #cacheTitleText { color: var(--bad); }
-  #cacheLine { margin-top: 6px; font: 11px/1.45 var(--mono); color: var(--faint); overflow-wrap: anywhere; max-height: 4.4em; overflow-y: auto; }
-  .track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
-  .bar { height: 100%; width: 0; border-radius: 2px; background: var(--accent); transition: width .25s ease-out; }
+  #cacheLine { margin-top: 8px; font: 12px/1.45 var(--mono); color: var(--mute); overflow-wrap: anywhere; max-height: 4.4em; overflow-y: auto; }
+  .track { height: 6px; border-radius: 3px; background: var(--card-2); overflow: hidden; }
+  .bar { height: 100%; width: 0; border-radius: 3px; background: var(--sun-grad); transition: width .25s ease-out; }
   .bar.indeterminate { width: 30% !important; animation: slide 1.2s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
+  .cache-foot { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+  .cache-foot span { flex: 1; color: var(--soft); }
 
-  .sys { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--line); }
-  .sys > div { min-width: 0; padding: 5px 10px; background: rgba(14,15,18,.92); }
-  .sys .wide { grid-column: span 2; }
-  .sys .cap { display: block; font-size: 10px; color: var(--faint); margin-bottom: 2px; }
-  .sys span:not(.cap) { font: 12px var(--mono); }
-  .sys-act { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* ── System ─────────────────────────────────────────────────────────── */
+  .readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .readouts > div { min-width: 0; padding: 14px 16px; border-radius: 12px; background: var(--well); border: 1px solid var(--edge); }
+  .readouts .wide { grid-column: span 2; }
+  .readouts .eyebrow { display: block; margin-bottom: 8px; font-size: 11.5px; }
+  .readouts span:not(.eyebrow) { font: 14px var(--mono); }
+  .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .check { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--well); border: 1px solid var(--edge); font-size: 13.5px; }
+  .check i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 12px/1 var(--head); font-style: normal; background: var(--card-2); color: var(--mute); }
+  .check[data-s="ok"] i { background: rgba(58,215,160,.15); color: var(--ok); }
+  .check[data-s="warn"] i { background: rgba(255,190,77,.15); color: var(--warn); }
+  .check b { display: block; font-size: 14px; }
+  .check span { color: var(--mute); }
+  .fps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .fps > div { padding: 14px 16px; border-radius: 12px; background: var(--well); border: 1px solid var(--edge); }
+  .fps strong { display: block; margin-top: 4px; font: 30px/1 var(--head); }
+  .fps-meta { margin-top: 12px; color: var(--mute); font-size: 13.5px; }
 
-  /* ── Dock ───────────────────────────────────────────────────────────── */
-  .dock {
-    flex: none; height: 48px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 20px;
-    border-top: 1px solid var(--line); background: rgba(10,11,13,.72); backdrop-filter: blur(14px);
+  /* ── Advanced ───────────────────────────────────────────────────────── */
+  .jump { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 14px; margin-bottom: 4px; background: var(--ink); }
+  .adv .card { scroll-margin-top: 64px; }
+
+  /* ── Save bar & status line ─────────────────────────────────────────── */
+  .savebar {
+    flex: none; display: flex; align-items: center; gap: 12px; margin: 0 36px 14px; padding: 12px 14px 12px 20px; border-radius: 14px;
+    background: var(--card-2); border: 1px solid var(--edge-2); box-shadow: 0 -10px 40px rgba(0,0,0,.4);
   }
-  .say { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
-  .say::before { content: ''; flex: none; width: 3px; height: 18px; border-radius: 2px; background: var(--accent); }
-  #statusLog { min-width: 0; font: 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #preflightTag { flex: none; font-size: 11.5px; color: var(--faint); }
+  .savebar span { flex: 1; color: var(--soft); }
+  .savebar span b { color: var(--text); }
+  .status { flex: none; height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 36px; border-top: 1px solid var(--edge); background: var(--rail); }
+  #statusLog { flex: 1; min-width: 0; font: 13px var(--mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #preflightTag { flex: none; font-size: 13px; font-weight: 700; color: var(--mute); }
 
-  /* ── Play console ───────────────────────────────────────────────────── */
+  /* ── Play console (drawer) ──────────────────────────────────────────── */
   #playConsole {
-    position: fixed; right: 16px; bottom: 60px; z-index: 15; width: 600px; max-width: calc(100vw - 32px); height: 340px; max-height: 60vh;
-    display: flex; flex-direction: column; border-radius: 12px; background: var(--solid); border: 1px solid var(--line-2);
-    box-shadow: 0 24px 70px rgba(0,0,0,.6); overflow: hidden;
+    position: fixed; right: 20px; bottom: 56px; z-index: 15; width: 680px; max-width: calc(100vw - 280px); height: 380px; max-height: 62vh;
+    display: flex; flex-direction: column; border-radius: 16px; background: var(--rail); border: 1px solid var(--edge-2);
+    box-shadow: 0 30px 80px rgba(0,0,0,.65); overflow: hidden;
   }
-  .pc-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); }
-  .pc-head h2 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pc-head select { width: 170px; height: 28px; font-size: 12px; }
-  #playConsoleBody { flex: 1; overflow-y: auto; padding: 10px 14px; font: 11.5px/1.4 var(--mono); color: #c9c7c1; white-space: pre-wrap; word-break: break-word; user-select: text; }
-  #playConsoleFoot { flex: none; padding: 5px 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--faint); }
-
-  /* ── Settings ───────────────────────────────────────────────────────── */
-  .scrim {
-    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(5,6,8,.68); backdrop-filter: blur(8px);
-    opacity: 0; visibility: hidden; transition: opacity .18s, visibility .18s;   /* visibility keeps closed controls out of the tab order */
-  }
-  .scrim.open { opacity: 1; visibility: visible; }
-  .sheet {
-    width: min(1020px, calc(100vw - 40px)); height: min(720px, calc(100vh - 40px));
-    display: grid; grid-template: "nav head" auto "nav body" minmax(0, 1fr) "nav foot" auto / 196px minmax(0, 1fr);
-    background: var(--solid); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden;
-    box-shadow: 0 40px 120px rgba(0,0,0,.6); transform: translateY(10px); transition: transform .2s cubic-bezier(.2,.8,.2,1);
-  }
-  .scrim.open .sheet { transform: none; }
-  .tabs { grid-area: nav; display: flex; flex-direction: column; gap: 2px; padding: 20px 10px; border-right: 1px solid var(--line); background: rgba(255,255,255,.02); overflow-y: auto; }
-  .tabs h2 { padding: 0 10px 12px; }
-  .tabs button { height: 34px; padding: 0 10px; border-radius: 7px; text-align: left; font-size: 13px; color: var(--dim); }
-  .tabs button:hover { color: var(--text); background: var(--raise); }
-  .tabs button[aria-selected="true"] { color: var(--text); background: var(--raise); box-shadow: inset 2px 0 0 var(--accent); font-weight: 600; }
-  .s-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px 28px; }
-  .s-head div { font: 700 26px/1 var(--display); font-stretch: 80%; letter-spacing: .02em; text-transform: uppercase; }
-  .s-body { grid-area: body; overflow-y: auto; padding: 4px 28px 24px; }
-  .s-foot { grid-area: foot; display: flex; align-items: center; gap: 10px; padding: 14px 28px; border-top: 1px solid var(--line); }
-  .s-foot .hint { flex: 1; margin: 0; }
-  .s-body h3 { margin: 22px 0 2px; color: var(--accent); }
-  .field { display: block; margin-top: 14px; }
-  .lbl { display: block; margin-bottom: 6px; font-size: 12.5px; color: var(--dim); }
-  .lbl em { font-style: normal; color: var(--faint); }
-  input:not([type]), input[type="text"], input[type="number"], select {
-    width: 100%; height: 38px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.04); color: var(--text);
-    border: 1px solid var(--line-2); font: 13px var(--body); user-select: text;
-  }
-  input.mono { font: 12px var(--mono); }
-  input:focus, select:focus { border-color: var(--accent); outline: none; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); }
-  .with-btn { display: flex; gap: 8px; }
-  .with-btn input { flex: 1; min-width: 0; }
-  .with-btn .btn { height: 38px; }
-  .hint { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--faint); }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-  .opt { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
-  h3 + .opt, .hint + .opt:first-of-type { border-top: 0; }
-  .opt > span { flex: 1; min-width: 0; }
-  .opt b { display: block; font-weight: 600; }
-  .opt small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--faint); }
-  input[type="checkbox"] {
-    appearance: none; flex: none; position: relative; width: 38px; height: 22px; border-radius: 11px; cursor: pointer;
-    background: rgba(255,255,255,.14); transition: background .15s;
-  }
-  input[type="checkbox"]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim); transition: transform .15s, background .15s; }
-  input[type="checkbox"]:checked { background: var(--accent); }
-  input[type="checkbox"]:checked::after { transform: translateX(16px); background: var(--accent-ink); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-  .preset { display: block; height: auto; padding: 11px 14px; text-align: left; white-space: normal; }
-  .preset b { display: block; }
-  .preset small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--faint); }
+  .pc-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--edge); }
+  .pc-head h2 { flex: 1; min-width: 0; font: 16px/1 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-head select { width: 190px; height: 32px; font-size: 13px; }
+  #playConsoleBody { flex: 1; overflow-y: auto; padding: 12px 18px; font: 12px/1.45 var(--mono); color: #c3c8d8; white-space: pre-wrap; word-break: break-word; user-select: text; }
+  #playConsoleFoot { flex: none; padding: 7px 18px; border-top: 1px solid var(--edge); font-size: 12.5px; color: var(--mute); }
 
   /* ── Confirm dialog ─────────────────────────────────────────────────── */
   dialog.ask {
-    margin: auto; width: min(460px, calc(100vw - 40px)); padding: 24px; border-radius: 14px;
-    background: var(--solid); color: var(--text); border: 1px solid var(--line-2); box-shadow: 0 40px 120px rgba(0,0,0,.6);
+    margin: auto; width: min(480px, calc(100vw - 40px)); padding: 28px; border-radius: 18px;
+    background: var(--card); color: var(--text); border: 1px solid var(--edge-2); box-shadow: 0 40px 120px rgba(0,0,0,.7);
   }
-  dialog.ask::backdrop { background: rgba(5,6,8,.7); backdrop-filter: blur(6px); }
-  #askTitle { font: 700 22px/1.1 var(--display); font-stretch: 80%; letter-spacing: .02em; text-transform: uppercase; }
-  #askBody { margin-top: 10px; color: var(--dim); white-space: pre-line; line-height: 1.55; }
-  #askList { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; max-height: 40vh; overflow-y: auto; }
+  dialog.ask::backdrop { background: rgba(4,5,9,.72); backdrop-filter: blur(6px); }
+  #askTitle { font: 24px/1.1 var(--head); }
+  #askBody { margin-top: 12px; color: var(--soft); white-space: pre-line; line-height: 1.55; }
+  #askList { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; max-height: 40vh; overflow-y: auto; }
   #askList .btn { justify-content: flex-start; flex: none; }
-  .ask menu { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .ask menu { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 
-  /* ── Boot screen ────────────────────────────────────────────────────── */
-  #bootOverlay {
-    position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-    background: var(--bg); transition: opacity .4s ease, visibility .4s ease;
+  /* ── AI optimiser window ────────────────────────────────────────────── */
+  dialog.ai { width: min(940px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow-y: auto; padding: 30px 32px; }
+  .ai h3 { margin: 26px 0 4px; font: 16px/1.2 var(--head); letter-spacing: .02em; }
+  .ai .jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .ai .job { text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--well); border: 1px solid var(--edge-2); color: var(--text); transition: border-color .15s, background .15s; }
+  .ai .job b { display: block; font-size: 15px; }
+  .ai .job small { display: block; margin-top: 3px; font-size: 13px; color: var(--mute); line-height: 1.4; }
+  .ai .job:hover { border-color: rgba(160,175,230,.34); }
+  .ai .job.all { grid-column: 1 / -1; }
+  .ai .job.active { border-color: var(--sun); background: rgba(255,107,74,.08); box-shadow: 0 0 0 3px rgba(255,107,74,.12); }
+  .ai .known { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .ai .known div { padding: 10px 14px; border-radius: 10px; background: var(--well); border: 1px solid var(--edge); font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ai .known b { color: var(--ok); margin-right: 6px; }
+  .ai .known .miss b { color: var(--warn); }
+  .ai textarea { width: 100%; min-height: 80px; padding: 12px 14px; border-radius: 10px; background: var(--well); color: var(--text); border: 1px solid var(--edge-2); font: 14px/1.5 var(--body); resize: vertical; user-select: text; }
+  .ai textarea.mono { font: 12px/1.5 var(--mono); min-height: 240px; }
+  .ai details { margin-top: 22px; }
+  .ai summary { cursor: pointer; font-weight: 700; color: var(--soft); }
+  .ai .msg { margin-top: 14px; font-size: 14px; color: var(--soft); }
+  .ai menu { position: sticky; bottom: -30px; margin: 24px -32px -30px; padding: 16px 32px; background: var(--card); border-top: 1px solid var(--edge); }
+  @media (max-width: 980px) { .ai .jobs, .ai .known { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ── Boot / update screens ──────────────────────────────────────────── */
+  #bootOverlay, #updateOverlay {
+    position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background: radial-gradient(60% 50% at 50% 60%, rgba(255,107,74,.10), transparent 70%), var(--ink);
   }
+  #bootOverlay { display: flex; transition: opacity .4s ease, visibility .4s ease; }
   #bootOverlay.gone { opacity: 0; visibility: hidden; }
-  #bootOverlay img, #updateOverlay img { width: 112px; height: 112px; border-radius: 22px; object-fit: cover; box-shadow: 0 0 0 1px var(--line-2), 0 30px 80px rgba(0,0,0,.6); animation: breathe 2.4s ease-in-out infinite; }
-  @keyframes breathe { 50% { transform: scale(1.03); filter: brightness(1.15); } }
-  #bootOverlay .word, #updateOverlay .word { font-size: 18px; }
-  #bootOverlay .track, #updateOverlay .track { width: 260px; height: 3px; }
-  #bootText, #updateText { font: 12px var(--mono); color: var(--faint); }
-  #updateOverlay {
-    position: fixed; inset: 0; z-index: 101; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-    background: var(--bg);
-  }
-  #updateOverlay.show { display: flex; }
+  #updateOverlay { z-index: 101; }
+  #updateOverlay.show { display: flex !important; }
+  #bootOverlay img, #updateOverlay img { width: 128px; height: 128px; border-radius: 28px; object-fit: cover; box-shadow: 0 0 0 1px var(--edge-2), 0 30px 90px rgba(255,90,80,.25); animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.03); filter: brightness(1.12); } }
+  #bootOverlay .wordmark, #updateOverlay .wordmark { font-size: 22px; }
+  #bootOverlay .track, #updateOverlay .track { width: 280px; height: 4px; }
+  #bootText, #updateText { font-size: 14px; color: var(--mute); }
+  #updateSub { font-size: 12px; color: var(--mute); letter-spacing: .14em; text-transform: uppercase; }
 
   /* ── Smaller windows ────────────────────────────────────────────────── */
-  @media (max-width: 1180px) { .stage { grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; padding: 16px 18px; } .row select { max-width: 170px; } }
-  @media (max-height: 700px) { .lede { display: none; } h1 { font-size: clamp(34px, 4.6vw, 60px); } .go { margin-top: 16px; } }
-  /* Greyed-but-reason-on-hover styling: no inline text (used to overflow buttons). */
-  .backend-disabled { opacity: .4; pointer-events: none; filter: grayscale(.5); position: relative; cursor: not-allowed; }
-  .backend-disabled::after { content: '(unavailable)'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #777; font-size: 9.5px; font-style: italic; letter-spacing: .04em; pointer-events: none; }
+  @media (max-width: 1240px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gfx { grid-template-columns: minmax(0, 1fr); } .stepcards { grid-template-columns: minmax(0, 1fr); } .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 980px) { .app { grid-template-columns: 76px minmax(0, 1fr); } .wordmark, .nav button span, .rail-foot, .nav .dot { display: none; } .brand { padding: 18px; } .nav button { justify-content: center; padding: 0; } .pages { padding: 0 22px 24px; } .checks, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-height: 760px) { .hero { min-height: 300px; } .hero h2 { font-size: clamp(34px, 4vw, 52px); } }
 </style>
 </head>
 <body>
 
 <div id="bootOverlay">
   <img src="hero.png" onerror="this.onerror=null;this.src='../ViceRecompile_hero.png'" alt="">
-  <div class="word">VICE<b>RECOMPILE</b></div>
+  <div class="wordmark">ViceRecompile</div>
   <div class="track"><div class="bar indeterminate"></div></div>
-  <div id="bootText">Checking your setup…</div>
+  <div id="bootText">Getting things ready…</div>
 </div>
 <div id="updateOverlay" style="display:none">
   <img src="hero.png" onerror="this.onerror=null;this.src='../ViceRecompile_hero.png'" alt="">
-  <div class="word">VICE<b>RECOMPILE</b></div>
+  <div class="wordmark">ViceRecompile</div>
   <div class="track"><div class="bar indeterminate"></div></div>
   <div id="updateText">Updating…</div>
-  <div id="updateSub" style="font-size:11px;color:#888;letter-spacing:.12em;text-transform:uppercase;margin-top:4px">Do not close the launcher</div>
+  <div id="updateSub">Keep the launcher open</div>
 </div>
 
-<div class="bg" aria-hidden="true"><div class="bg-img"></div></div>
-
 <div class="app">
-  <header class="top">
-    <img class="mark" src="hero.png" onerror="this.onerror=null;this.src='../ViceRecompile_hero.png'" alt="">
-    <div class="word">VICE<b>RECOMPILE</b></div>
-    <span class="tag" id="verLabel">v?</span>
-    <div class="grow"></div>
-    <div class="win">
-      <button id="winMin" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
-      <button id="winMax" aria-label="Maximise" title="Maximise"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/></svg></button>
-      <button id="winClose" class="x" aria-label="Hide to tray" title="Hide to tray"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  <!-- ── Navigation rail ── -->
+  <aside class="rail">
+    <div class="brand">
+      <img src="hero.png" onerror="this.onerror=null;this.src='../ViceRecompile_hero.png'" alt="ViceRecompile">
+      <div class="wordmark">ViceRecompile<span>Grand Theft Auto VI on PC</span></div>
     </div>
-  </header>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <button data-go="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg><span>Play</span></button>
+      <button data-go="graphics"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Graphics</span><i class="dot" id="dirtyDot" hidden></i></button>
+      <button data-go="cache"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg><span>Shader cache</span></button>
+      <button data-go="system"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>System</span></button>
+      <button data-go="mods"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg><span>Mod menu</span></button>
+      <div class="nav-sep"></div>
+      <button data-go="advanced"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Advanced</span></button>
+      <button id="aiBtn" title="Let your Claude Code tune the game for this PC"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI optimiser</span></button>
+      <button id="logsBtn" title="Show the game's live output. Press again to open the log folder."><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg><span>Logs</span></button>
+    </nav>
+    <div class="rail-foot">Launcher <b id="verLabel">v?</b><br>Updates install themselves when a new release is out.</div>
+  </aside>
 
-  <div id="bisectBar" hidden>
-    <span><b>Bisection tuning</b> · <span id="bisectAttempt">attempt 1</span></span>
-    <span id="bisectHint">Play the game. After 60 seconds the launcher reports whether this patch set looks healthy.</span>
-    <button class="btn sm pri" id="bisectLockBtn">Lock this set</button>
-    <button class="btn sm" id="bisectNextBtn">Next attempt</button>
-  </div>
-
-  <main class="stage">
-    <section class="hero">
-      <div class="notices" aria-label="Notices">
-        <div class="notice" id="incompleteInstallWarning" data-tone="bad" hidden>
-          <span><b>Game data looks incomplete.</b> <code>game_scarlett_master.exe</code> isn't in the game folder, so the game won't boot. Point Settings at the right folder, or re-check your copy.</span>
-        </div>
-        <div class="notice" id="hddWarning" data-tone="bad" hidden>
-          <span><b>Game data is on a hard disk.</b> Streaming can't keep up with a mechanical drive — expect constant hitching and flickering geometry. Move the game folder to an SSD.</span>
-        </div>
-        <div class="notice" id="lowDiskWarning" data-tone="bad" hidden>
-          <span><b>Cache drive is nearly full — <span id="freeGb">?</span> GB free.</b> A full pre-cache needs about 20 GB and stops part-way without it.</span>
-        </div>
-        <div class="notice" id="crashPatternBanner" data-tone="bad" hidden>
-          <span><b>Repeated crashes — <span id="recentCrashCount">?</span> of your last 10 sessions.</b> Usually a GPU hang or a mesh-shader fault. One click turns on the known mitigations.</span>
-          <div class="n-act">
-            <button class="btn sm" id="applyTdrBtn">Apply mitigations</button>
-            <button class="btn sm ghost" id="dismissCrashBanner" aria-label="Dismiss" title="Hide this notice">✕</button>
-          </div>
-        </div>
-        <div class="notice" id="precacheWarningBanner" hidden>
-          <span><b>Pre-cache hasn't been run.</b> Without it you'll see flickering geometry and stutter in busy scenes. Run <em>Pre-cache all</em> once before playing.</span>
-          <div class="n-act">
-            <button class="btn sm" id="runPrecacheBtn">Run now</button>
-            <button class="btn sm ghost" id="markPrecachedBtn" title="Use this if you already ran the pre-cache and the launcher didn't record it.">Already pre-cached</button>
-            <button class="btn sm ghost" id="dismissPrecache" aria-label="Dismiss" title="Hide this notice">✕</button>
-          </div>
-        </div>
-        <div class="notice" id="lowRamWarning" hidden>
-          <span><b>Low free memory — <span id="freeRamGb">?</span> GB.</b> The game wants 12–16 GB. Close heavy background apps before you play, or expect hitching.</span>
-        </div>
-        <div class="notice" id="oldDriverWarning" hidden>
-          <span><b>NVIDIA driver <span id="drvVersion">?</span> is too old.</b> Drivers before 537 cap the frame rate on this title. Install the latest Game Ready or Studio driver.</span>
-        </div>
-        <div class="notice" id="hagsWarning" hidden>
-          <span><b>GPU scheduling is off.</b> Hardware-accelerated GPU scheduling is worth roughly 15% fps in DX12 games. Turn it on under <em>Settings → System → Display → Graphics → Change default graphics settings</em>, then reboot.</span>
-          <div class="n-act"><button class="btn sm ghost" id="dismissHags" aria-label="Dismiss" title="Hide this notice">✕</button></div>
-        </div>
+  <div class="main">
+    <div class="titlebar">
+      <div class="win">
+        <button id="winMin" aria-label="Minimise" title="Minimise"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+        <button id="winMax" aria-label="Maximise" title="Maximise"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/></svg></button>
+        <button id="winClose" class="x" aria-label="Hide to tray" title="Hide to tray"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
       </div>
+    </div>
 
-      <div class="hero-main">
-        <div class="kicker" id="kicker"><span class="live"></span><span id="kickerText">Checking your setup…</span></div>
-        <h1>Grand Theft Auto VI</h1>
-        <div class="sub">Xbox build · running on PC through Vice</div>
-        <p class="lede">Point the launcher at your game files, build the shader cache once, then play. Every step on this screen is safe to run again.</p>
-        <div class="go">
-          <button class="play" id="playBtn" disabled><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Play</button>
-          <div class="launch" id="launchView" hidden aria-live="polite">
-            <div class="launch-h"><span class="spin"></span><span id="launchTitle">Starting the game</span><span class="mono" id="launchClock"></span></div>
-            <ol class="steps" id="launchSteps"><li>Check files</li><li>Prepare game</li><li>Tune</li><li>Start</li></ol>
-            <div class="track"><div class="bar" id="launchBar"></div></div>
-            <div id="launchLine"></div>
+    <div class="pages" id="pages">
+      <!-- ── Play ── -->
+      <section class="page" data-page="home">
+        <div class="hero">
+          <div class="hero-img" aria-hidden="true"></div>
+          <div class="hero-body">
+            <div class="hero-text">
+              <div class="pill" id="kicker"><i></i><span id="kickerText">Checking your setup…</span></div>
+              <h2>Grand Theft Auto VI</h2>
+              <p class="hero-sub">The Xbox Series release, running natively on your PC through Vice.</p>
+            </div>
+            <button class="play" id="playBtn" disabled><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Play</button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <aside class="side">
-      <section class="card" aria-label="Pre-flight">
-        <h2>Pre-flight</h2>
-        <div class="row"><span class="k">Game executable</span><span class="v" id="exeState">checking…</span></div>
-        <div class="row"><span class="k">Game data</span><span class="v" id="dataState">—</span></div>
-        <div class="row"><span class="k">Shader + pipeline cache</span><span class="v" id="cacheSummary">—</span></div>
-        <div class="row"><span class="k">Frame generation</span><span class="v" id="fgSummary">—</span></div>
-        <div class="row"><label class="k" for="mainBackendInput">Backend</label>
-          <select id="mainBackendInput" title="Which translator runs when you press Play. Switch any time — no reinstall."></select></div>
+        <div class="launch" id="launchView" hidden aria-live="polite">
+          <div class="launch-h"><span class="spin"></span><span id="launchTitle">Starting the game</span><span class="mono" id="launchClock"></span></div>
+          <ol class="steps" id="launchSteps"><li>Checking files</li><li>Preparing the game</li><li>Applying settings</li><li>Opening the game</li></ol>
+          <div class="track"><div class="bar" id="launchBar"></div></div>
+          <div id="launchLine"></div>
+        </div>
+
+        <div class="tiles">
+          <button class="tile" data-go="advanced" data-jump="advGame">
+            <span class="eyebrow">Game files<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <b id="exeState">Checking…</b><small id="dataState">—</small></button>
+          <button class="tile" data-go="cache">
+            <span class="eyebrow">Shader cache<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <b id="cacheSummary">—</b><small>Build once for smooth play</small></button>
+          <button class="tile" data-go="graphics">
+            <span class="eyebrow">Graphics<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <b id="presetSummary">—</b><small id="hwSummary">Pick your hardware</small></button>
+          <button class="tile" data-go="advanced" data-jump="advFg">
+            <span class="eyebrow">Frame generation<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+            <b id="fgSummary">—</b><small>Extra frames between real ones</small></button>
+        </div>
+
+        <div class="notices" aria-label="Needs attention">
+          <div class="notice" id="incompleteInstallWarning" data-tone="bad" hidden>
+            <span><b>The game folder is missing files.</b> <code>game_scarlett_master.exe</code> isn't in it, so the game can't start. Choose the right folder under Advanced → Game files.</span>
+          </div>
+          <div class="notice" id="hddWarning" data-tone="bad" hidden>
+            <span><b>The game is on a hard disk.</b> A spinning drive can't stream fast enough, so expect hitching and pop-in. Move the game folder to an SSD.</span>
+          </div>
+          <div class="notice" id="lowDiskWarning" data-tone="bad" hidden>
+            <span><b>Only <span id="freeGb">?</span> GB left on the cache drive.</b> Building the full shader cache needs about 20 GB.</span>
+          </div>
+          <div class="notice" id="crashPatternBanner" data-tone="bad" hidden>
+            <span><b>The game crashed in <span id="recentCrashCount">?</span> of your last 10 sessions.</b> Usually a GPU hang. The GPU hang fix often helps.</span>
+            <div class="n-act">
+              <button class="btn sm" id="applyTdrBtn">Write the fix</button>
+              <button class="btn sm quiet" id="dismissCrashBanner" aria-label="Dismiss" title="Hide this">✕</button>
+            </div>
+          </div>
+          <div class="notice" id="precacheWarningBanner" hidden>
+            <span><b>The shader cache isn't built yet.</b> Without it the first hours stutter while shaders are made on the fly.</span>
+            <div class="n-act">
+              <button class="btn sm sun" id="runPrecacheBtn">Build it now</button>
+              <button class="btn sm quiet" id="markPrecachedBtn" title="Already built it and the launcher missed it?">Already built</button>
+              <button class="btn sm quiet" id="dismissPrecache" aria-label="Dismiss" title="Hide this">✕</button>
+            </div>
+          </div>
+          <div class="notice" id="lowRamWarning" hidden>
+            <span><b>Only <span id="freeRamGb">?</span> GB of memory free.</b> The game likes 12–16 GB, so close heavy apps before playing.</span>
+          </div>
+          <div class="notice" id="oldDriverWarning" hidden>
+            <span><b>Your NVIDIA driver (<span id="drvVersion">?</span>) is out of date.</b> Drivers before 537 hold the frame rate back. Install the latest one.</span>
+          </div>
+          <div class="notice" id="hagsWarning" hidden>
+            <span><b>GPU scheduling is off.</b> Turning it on is worth around 15% more frames. Windows Settings → System → Display → Graphics, then restart.</span>
+            <div class="n-act"><button class="btn sm quiet" id="dismissHags" aria-label="Dismiss" title="Hide this">✕</button></div>
+          </div>
+        </div>
       </section>
 
-      <section class="card" aria-label="Cache">
-        <h2>Cache</h2>
-        <div class="progress" id="cacheProgress" hidden>
+      <!-- ── Graphics ── -->
+      <section class="page" data-page="graphics" hidden>
+        <div class="page-head"><div>
+          <h1>Graphics</h1>
+          <p>Tell us what's in your PC and we'll pick the right preset. You can always choose a different one.</p>
+        </div></div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-h"><h2>Platform</h2></div>
+          <p class="lead">What your PC runs. We pick it for you; change it if we got it wrong.</p>
+          <input type="hidden" id="platformInput">
+          <div class="presets" id="platformCards">
+            <button type="button" class="preset" data-platform="windows"><b>Windows 10 / 11</b><small>Vice. NVIDIA, AMD and Intel graphics cards.</small></button>
+            <button type="button" class="preset" data-platform="linux"><b>Linux</b><small>ViceLinux under Proton. AMD graphics cards only.</small></button>
+          </div>
+          <div id="linuxBox" hidden>
+            <label class="field"><span class="lbl">ViceLinux folder</span>
+              <div class="with-btn"><input class="mono" id="linuxDirInput" placeholder="Z:\home\you\ViceLinux" spellcheck="false">
+                <button type="button" class="btn" id="linuxBrowseBtn">Browse</button></div></label>
+            <p class="hint">Set it up once: open a terminal in that folder and run <code>./setup.sh</code>. After that, Play and the shader cache buttons run it for you. On Linux the preset below applies; for everything else use the F1 menu in game.</p>
+          </div>
+        </div>
+        <div class="gfx">
+          <div class="card">
+            <div class="card-h"><span class="num">1</span><h2>Your hardware</h2></div>
+            <p class="lead">Start typing to search, or click what we detected.</p>
+            <label class="field"><span class="lbl">Graphics card</span>
+              <div class="chips hwChips" data-target="hwGpuInput" style="margin:0 0 10px">
+                <button type="button" class="chip hwChip active" data-filter="">All</button>
+                <button type="button" class="chip hwChip" data-filter="nvidia">NVIDIA</button>
+                <button type="button" class="chip hwChip" data-filter="amd">AMD</button>
+                <button type="button" class="chip hwChip" data-filter="intel">Intel</button>
+                <button type="button" class="chip hwChip" data-filter="mobile">Laptop</button>
+              </div>
+              <input type="text" id="hwGpuInput" list="hwGpuList" autocomplete="off" spellcheck="false" placeholder="e.g. RTX 4070">
+              <datalist id="hwGpuList"></datalist>
+              <span class="detected" id="hwGpuDetected"></span>
+            </label>
+            <label class="field"><span class="lbl">Processor</span>
+              <input type="text" id="hwCpuInput" list="hwCpuList" autocomplete="off" spellcheck="false" placeholder="e.g. Core i7-12700F">
+              <datalist id="hwCpuList"></datalist>
+              <span class="detected" id="hwCpuDetected"></span>
+            </label>
+            <label class="field"><span class="lbl">Memory</span>
+              <input type="text" id="hwRamInput" list="hwRamList" autocomplete="off" spellcheck="false" placeholder="e.g. 16 GB DDR4 3600 MHz">
+              <datalist id="hwRamList"></datalist>
+              <span class="detected" id="hwRamDetected"></span>
+            </label>
+            <div id="hwPreview">Fill in your hardware to see what we recommend.</div>
+            <button type="button" class="btn sun" id="hwApplyBtn">Use the recommendation</button>
+            <button type="button" class="btn" id="benchBtn" title="Plays short test drives from Max down and keeps the best picture that holds 30 fps inside your card's memory. Up to ~35 minutes; needs a save past the prologue.">Benchmark this PC and pick</button>
+            <div id="benchMsg"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><span class="num">2</span><h2>Preset</h2></div>
+            <p class="lead">Each preset sets resolution, upscaling, ray tracing, lighting and textures together. In game, F1 fine-tunes any of them.</p>
+            <input type="hidden" id="presetInput">
+            <div class="presets" id="presetCards">
+              <button type="button" class="preset" data-preset="ultra" data-q="1"><b>Ultra performance <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>Series S mode, 540p, DLSS Performance. Lightest on memory.</small></button>
+              <button type="button" class="preset" data-preset="low" data-q="2"><b>Low <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>Series S mode, 540p, DLSS Performance, half-res textures.</small></button>
+              <button type="button" class="preset" data-preset="medium" data-q="3"><b>Medium <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>Series S mode, 720p, DLSS Quality, full-res textures.</small></button>
+              <button type="button" class="preset" data-preset="high" data-q="4"><b>High <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>Series X mode, 1080p to 1440p, DLSS Quality.</small></button>
+              <button type="button" class="preset" data-preset="veryhigh" data-q="5"><b>Very high <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>Series X mode, 1440p, DLAA, software ray tracing.</small></button>
+              <button type="button" class="preset" data-preset="max" data-q="6"><b>Max <span class="pips"><i></i><i></i><i></i><i></i><i></i><i></i></span></b><small>4K, DLAA, hardware ray tracing. Needs a top-end card.</small></button>
+              <button type="button" class="preset wide" data-preset=""><b>Use my in-game choices</b><small>Don't override anything; keep whatever you saved in the F1 menu.</small></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Shader cache ── -->
+      <section class="page" data-page="cache" hidden>
+        <div class="page-head"><div>
+          <h1>Shader cache</h1>
+          <p>Vice turns the console's shaders into PC ones. Doing it ahead of time means no stutter while you play. Every step can be stopped and picks up where it left off.</p>
+        </div></div>
+        <div class="card progress" id="cacheProgress" hidden>
           <div class="p-head">
             <span id="cacheTitleText">Preparing…</span>
-            <button class="btn sm danger" id="cancelCacheBtn" title="Stop this run. Progress is kept — the next run carries on from here.">Cancel</button>
+            <button class="btn sm danger" id="cancelCacheBtn" title="Stop now. Progress is kept.">Stop</button>
           </div>
           <div class="track"><div class="bar" id="cacheBar"></div></div>
           <div id="cacheLine">starting…</div>
         </div>
-        <div class="tools">
-          <button class="btn" id="precacheShadersBtn" title="Step 1 — translate every shader in the game. Takes minutes. Resumable.">
-            <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span class="lbl-t">Pre-cache shaders</span></button>
-          <button class="btn" id="precachePipelinesBtn" title="Step 3 — build every pipeline the game has already drawn with, from your play log. Play once before running this.">
-            <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl-t">Pre-warm pipelines</span></button>
-          <button class="btn" id="precacheAllBtn" title="All three steps: translate shaders, pre-compile the whole game's shaders in the GPU driver, warm the pipelines you have drawn with. Resumable.">
-            <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg><span class="lbl-t">Pre-cache all</span></button>
-          <button class="btn" id="resetCacheBtn" title="Delete every cached shader and pipeline for the selected backend. The next pre-cache rebuilds from scratch.">
-            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="lbl-t">Reset cache</span></button>
+        <div class="stepcards">
+          <div class="card">
+            <div class="card-h"><span class="num">★</span><h2>Everything</h2></div>
+            <p>Translates every shader, pre-builds them in your graphics driver, then warms what you've already seen. About 25 minutes the first time. Recommended.</p>
+            <button class="btn sun" id="precacheAllBtn"><span class="lbl-t">Build everything</span></button>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="num">1</span><h2>Shaders only</h2></div>
+            <p>Just the translation step. A few minutes. Good after a launcher update.</p>
+            <button class="btn" id="precacheShadersBtn"><span class="lbl-t">Translate shaders</span></button>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="num">2</span><h2>Pipelines you've seen</h2></div>
+            <p>Rebuilds the exact pipelines from your last play session. Play once before running this.</p>
+            <button class="btn" id="precachePipelinesBtn"><span class="lbl-t">Warm pipelines</span></button>
+          </div>
+        </div>
+        <div class="cache-foot card">
+          <span>Something looks wrong in game? Clear the cache and build it again.</span>
+          <button class="btn danger" id="resetCacheBtn">Clear cache</button>
         </div>
       </section>
 
-      <section class="card" id="buildStatus" aria-label="System">
-        <h2>System</h2>
-        <div class="sys">
-          <div class="wide"><span class="cap">Game build</span><span id="buildTag">—</span> · <span id="buildVerdict">—</span></div>
-          <div class="wide"><span class="cap">GPU profile</span><span id="gpuProfileReadout">—</span><span id="driverReadout"></span></div>
-          <div title="The slowest part of your PC next to a mid-high reference rig. Decides which tuning matters most."><span class="cap">Bottleneck</span><span id="hwTierReadout">—</span></div>
-          <div title="Active Windows power plan. High performance avoids CPU throttling under load."><span class="cap">Power plan</span><span id="powerPlanReadout">—</span></div>
-          <div title="Windows Game Mode. Off is better for translation layers."><span class="cap">Game Mode</span><span id="gameModeReadout">—</span></div>
-          <div title="Memory available right now. The game wants 12–16 GB."><span class="cap">Free memory</span><span id="freeRamReadout">—</span></div>
-          <div title="Free space on the drive that holds the cache. A full pre-cache needs about 20 GB."><span class="cap">Cache disk</span><span id="freeDiskReadout">—</span></div>
-          <div title="26100+ is Windows 11 24H2 (full DirectStorage), 22631 is 23H2, 19045 is Windows 10 22H2."><span class="cap">Windows build</span><span id="winBuildReadout">—</span></div>
+      <!-- ── System ── -->
+      <section class="page" data-page="system" hidden>
+        <div class="page-head"><div>
+          <h1>System</h1>
+          <p>What the launcher sees on your PC, and how your last session ran.</p>
         </div>
-        <div class="sys-act">
-          <button class="btn sm" id="copyDiagBtn" title="Copy system and build details as plain text for a bug report.">Copy diagnostic</button>
-          <button class="btn sm" id="buildTuneBtn" hidden>Tune this build</button>
+          <button class="btn" id="copyDiagBtn" title="Copies your system details as text, ready to paste into a bug report.">Copy details for a bug report</button>
+        </div>
+        <div class="card">
+          <div class="readouts" id="buildStatus">
+            <div class="wide"><span class="eyebrow">Graphics card</span><span id="gpuProfileReadout">—</span><span id="driverReadout"></span></div>
+            <div title="The part of your PC most likely to hold the game back."><span class="eyebrow">Bottleneck</span><span id="hwTierReadout">—</span></div>
+            <div title="High performance stops Windows slowing the CPU down."><span class="eyebrow">Power plan</span><span id="powerPlanReadout">—</span></div>
+            <div title="Off works better with Vice."><span class="eyebrow">Game Mode</span><span id="gameModeReadout">—</span></div>
+            <div title="The game wants 12–16 GB."><span class="eyebrow">Free memory</span><span id="freeRamReadout">—</span></div>
+            <div title="The full cache needs about 20 GB."><span class="eyebrow">Cache drive</span><span id="freeDiskReadout">—</span></div>
+            <div title="26100 or later is Windows 11 24H2."><span class="eyebrow">Windows build</span><span id="winBuildReadout">—</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Last play session</h2></div>
+          <div id="lastSessionPanel"><p class="hint">Nothing recorded yet. Play once and your frame rate shows up here.</p></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Health check</h2></div>
+          <div class="checks" id="sysCheckList"></div>
         </div>
       </section>
-    </aside>
-  </main>
 
-  <footer class="dock">
-    <div class="say"><span id="statusLog">ready</span><span id="preflightTag"></span></div>
-    <button class="btn ghost" id="logsBtn" title="Show the play console. Press again to open the logs folder.">
-      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M8 4v16"/></svg>Logs</button>
-    <button class="btn ghost" id="settingsBtn" title="Settings">
-      <svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
-  </footer>
+      <!-- ── Mod menu ── -->
+      <section class="page" data-page="mods" hidden>
+        <div class="page-head"><div>
+          <h1>Mod menu</h1>
+          <p>An in-game menu for single player: money, teleports, vehicles, weapons, world and story skips.</p>
+        </div></div>
+        <div class="card">
+          <label class="opt"><span><b>Turn on the mod menu</b><small>Takes effect the next time you press Play. Off: the game runs untouched.</small></span><input type="checkbox" id="modsInput"></label>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>In the game</h2></div>
+          <p class="hint">F5 shows or hides the menu. Arrow keys move, Enter or Right picks, Backspace or Left goes back, Page Up and Page Down jump.
+            No-clip and fly: W A S D, Space up, Ctrl down, Shift faster. The menu is ready about 20 seconds after the world first shows.</p>
+          <p class="hint">Story skips use the game's own mission scripts; save before trying one.</p>
+        </div>
+      </section>
+
+      <!-- ── Advanced ── -->
+      <section class="page adv" data-page="advanced" hidden>
+        <div class="page-head"><div>
+          <h1>Advanced</h1>
+          <p>Everything else. The defaults are tuned already, so only change these if you know why.</p>
+        </div></div>
+        <div class="jump" id="jump">
+          <button class="chip" data-to="advGame">Game files</button>
+          <button class="chip" data-to="advFg">Frame generation</button>
+          <button class="chip" data-to="advPad">Controller</button>
+          <button class="chip" data-to="advCpu">CPU</button>
+          <button class="chip" data-to="advGpu">GPU &amp; storage</button>
+          <button class="chip" data-to="advWin">Windows</button>
+          <button class="chip" data-to="advDiag">Troubleshooting</button>
+          <button class="chip" data-to="advFiles">Folders</button>
+        </div>
+
+        <div class="card" id="advGame">
+          <div class="card-h"><h2>Game files</h2></div>
+          <label class="field"><span class="lbl">Game program</span>
+            <div class="with-btn"><input class="mono" id="exeInput" placeholder="C:\…\game_scarlett_master.exe" spellcheck="false">
+              <button type="button" class="btn" id="exeBrowseBtn">Browse</button></div></label>
+          <label class="field"><span class="lbl">Game folder</span>
+            <div class="with-btn"><input class="mono" id="dataInput" placeholder="The folder with the .rpf files" spellcheck="false">
+              <button type="button" class="btn" id="dataBrowseBtn">Browse</button></div></label>
+          <p class="hint">Browse saves straight away.</p>
+        </div>
+
+        <div class="card" id="advFg">
+          <div class="card-h"><h2>Frame generation</h2></div>
+          <div class="grid2">
+            <label class="field"><span class="lbl">Frames shown per frame drawn</span>
+              <select id="framegenInput">
+                <option value="0">Off</option>
+                <option value="2">2×</option><option value="3">3×</option><option value="4">4×</option>
+                <option value="5">5×</option><option value="6">6×</option>
+              </select></label>
+            <label class="field"><span class="lbl">Technology</span>
+              <select id="fgTypeInput">
+                <option value="auto">Automatic</option>
+                <option value="dlss">NVIDIA DLSS (RTX 40 and newer)</option>
+                <option value="fsr">AMD FSR 3 (any card, 2× only)</option>
+                <option value="fsr4">AMD FSR 4 (experimental)</option>
+              </select></label>
+          </div>
+          <div class="opt" style="cursor:default">
+            <span><b>NVIDIA Streamline</b><small id="streamlineStatus">Checking…</small></span>
+            <button type="button" class="btn" id="streamlineInstallBtn">Install from NVIDIA</button>
+          </div>
+          <p class="hint">DLSS needs Streamline. You can also switch frame generation in game with F1.</p>
+        </div>
+
+        <div class="card" id="advPad">
+          <div class="card-h"><h2>Controller</h2></div>
+          <label class="field"><span class="lbl">PlayStation controllers</span>
+            <select id="dualsenseInput">
+              <option value="auto">Automatic: read them directly unless an Xbox pad is plugged in</option>
+              <option value="off">Off: leave them to Steam Input or DS4Windows</option>
+              <option value="both">Always read them directly</option>
+            </select></label>
+        </div>
+
+        <div class="card" id="advCpu">
+          <div class="card-h"><h2>CPU</h2></div>
+          <p class="lead">Thread counts. 0 lets Vice decide. "Use the recommendation" on the Graphics page fills these in.</p>
+          <div class="grid3">
+            <label class="field"><span class="lbl">Draw translation</span><input id="thinThreadsInput" type="number" min="0" max="32" placeholder="0"></label>
+            <label class="field"><span class="lbl">Under-write</span><input id="underThreadsInput" type="number" min="0" max="16" placeholder="0"></label>
+            <label class="field"><span class="lbl">Copy-back</span><input id="landThreadsInput" type="number" min="0" max="16" placeholder="0"></label>
+            <label class="field"><span class="lbl">Memory mapping</span><input id="mapThreadsInput" type="number" min="0" max="32" placeholder="0"></label>
+            <label class="field"><span class="lbl">Shader builders</span><input id="pipelineWorkersInput" type="number" min="0" max="64" placeholder="0"></label>
+            <label class="field"><span class="lbl">Early textures (ms a frame)</span><input id="earlyTexturesInput" type="number" min="0" max="100" placeholder="0"></label>
+          </div>
+          <label class="opt"><span><b>Separate submit thread</b><small>Sends work to the graphics card from its own thread.</small></span><input type="checkbox" id="asyncSubmitInput"></label>
+          <label class="opt"><span><b>Skip unchanged copy-backs</b><small>About 1 fps more for a little lost detail.</small></span><input type="checkbox" id="landSkipInput"></label>
+          <label class="opt"><span><b>Keep the graphics card awake</b><small>Slightly smoother for slightly more power.</small></span><input type="checkbox" id="cardAwakeInput"></label>
+          <label class="opt"><span><b>Copy every result back</b><small>Turn on if you see black flicker or stretched shapes. About 20% slower.</small></span><input type="checkbox" id="copybackFullInput"></label>
+        </div>
+
+        <div class="card" id="advGpu">
+          <div class="card-h"><h2>GPU &amp; storage</h2></div>
+          <div class="grid2">
+            <label class="field"><span class="lbl">Which graphics card</span>
+              <input class="mono" type="text" id="adapterInput" placeholder="Automatic, or part of its name (4070)" spellcheck="false"></label>
+            <label class="field"><span class="lbl">How game files are read</span>
+              <select id="dstorageIoInput">
+                <option value="">Vice's default</option>
+                <option value="direct">Direct, skipping the Windows file cache</option>
+                <option value="handles">One handle per worker</option>
+                <option value="overlapped">One handle, overlapped reads</option>
+                <option value="one">One at a time</option>
+              </select></label>
+          </div>
+          <p class="hint">Pick a card by name when a laptop keeps choosing its built-in graphics.</p>
+        </div>
+
+        <div class="card" id="advWin">
+          <div class="card-h"><h2>Windows</h2></div>
+          <label class="opt"><span><b>Switch to High performance when playing</b><small>Stops Windows slowing the processor and graphics card down.</small></span><input type="checkbox" id="powerPlanInput"></label>
+          <label class="opt"><span><b>Turn Game Mode off when playing</b><small>Game Mode can starve Vice's helper threads.</small></span><input type="checkbox" id="gameModeOffInput"></label>
+          <div class="chips">
+            <button class="btn sm" data-sys="hags">GPU scheduling settings</button>
+            <button class="btn sm" data-sys="nvidia_cpl">NVIDIA Control Panel</button>
+            <button class="btn sm" id="tdrFixAllBtn">Write the GPU hang fix</button>
+          </div>
+          <p class="hint">The GPU hang fix gives the graphics card 10 seconds instead of 2 before Windows resets it. It saves a <code>.reg</code> file: open it, accept, restart.</p>
+        </div>
+
+        <div class="card" id="advDiag">
+          <div class="card-h"><h2>Troubleshooting</h2></div>
+          <p class="lead">These cost frame rate. Turn one on to catch a problem, then turn it off again.</p>
+          <label class="opt"><span><b>Record GPU crash data</b><small>Captures what the card was doing when the driver resets.</small></span><input type="checkbox" id="verboseDiagInput"></label>
+          <label class="opt"><span><b>Skip mesh-shader draws</b><small>Last resort for repeated GPU hangs. Some objects disappear.</small></span><input type="checkbox" id="skipMeshInput"></label>
+          <label class="opt"><span><b>Old indirect-draw rule</b><small>For testing flicker outdoors.</small></span><input type="checkbox" id="indirectRestInput"></label>
+          <label class="opt"><span><b>Log room detection</b><small>For missing-wall bugs indoors.</small></span><input type="checkbox" id="wallsTraceInput"></label>
+        </div>
+
+        <div class="card" id="advFiles">
+          <div class="card-h"><h2>Folders</h2></div>
+          <div class="chips">
+            <button class="btn sm" id="openLogsBtn">Game folder</button>
+            <button class="btn sm" id="openSavesBtn">Saves</button>
+            <button class="btn sm" id="openCacheBtn">Cache</button>
+            <button class="btn sm" id="openLauncherLogBtn">Launcher log</button>
+            <button class="btn sm" id="backupSavesBtn">Back up saves to the Desktop</button>
+            <button class="btn sm" id="packageDiagBtn">Make a diagnostic zip</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="savebar" id="saveBar" hidden>
+      <span><b>Unsaved changes.</b> They take effect the next time you press Play.</span>
+      <button class="btn quiet" id="cancelBtn">Undo</button>
+      <button class="btn sun" id="saveBtn">Save</button>
+    </div>
+
+    <footer class="status">
+      <span id="statusLog">ready</span>
+      <span id="preflightTag"></span>
+    </footer>
+  </div>
 </div>
 
-<!-- Play console: live game output, plus past session logs from disk -->
-<section id="playConsole" hidden aria-label="Play console">
+<!-- Live game output and past session logs -->
+<section id="playConsole" hidden aria-label="Game output">
   <div class="pc-head">
-    <h2 id="playConsoleTitle">Play console</h2>
-    <select id="playLogPick" aria-label="Session log"><option value="">Live session</option></select>
-    <button class="btn sm" id="playConsoleOpenFolderBtn" title="Open the folder that holds every session log.">Open folder</button>
-    <button class="btn sm" id="playConsoleClearBtn" title="Clear what's shown here. The log file on disk is untouched.">Clear</button>
-    <button class="btn sm" id="playConsoleHideBtn">Hide</button>
+    <h2 id="playConsoleTitle">Game output</h2>
+    <select id="playLogPick" aria-label="Session log"><option value="">This session</option></select>
+    <button class="btn sm" id="playConsoleOpenFolderBtn">Folder</button>
+    <button class="btn sm" id="playConsoleClearBtn" title="Clears this view only.">Clear</button>
+    <button class="btn sm quiet" id="playConsoleHideBtn" aria-label="Close">✕</button>
   </div>
   <pre id="playConsoleBody"></pre>
-  <div id="playConsoleFoot">Nothing yet — game output appears here while you play.</div>
+  <div id="playConsoleFoot">Nothing yet. The game's output appears here while you play.</div>
 </section>
 
-<!-- Settings -->
-<div class="scrim" id="settingsModal">
-  <div class="sheet" role="dialog" aria-label="Settings">
-    <nav class="tabs" id="settingsTabs" role="tablist">
-      <h2>Settings</h2>
-      <button role="tab" data-tab="game" aria-selected="true">Game &amp; controller</button>
-      <button role="tab" data-tab="graphics">Graphics</button>
-      <button role="tab" data-tab="fg">Frame generation</button>
-      <button role="tab" data-tab="presets">Presets</button>
-      <button role="tab" data-tab="advanced">Advanced</button>
-      <button role="tab" data-tab="compat">Compatibility</button>
-      <button role="tab" data-tab="diag">Diagnostics</button>
-      <button role="tab" data-tab="system">System &amp; updates</button>
-      <button role="tab" data-tab="tools">Tools</button>
-    </nav>
-    <div class="s-head"><div id="settingsTitle">Game &amp; controller</div>
-      <button class="btn ghost" id="settingsX" aria-label="Close"><svg viewBox="0 0 12 12" style="width:12px;height:12px"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button></div>
-
-    <div class="s-body">
-      <div data-pane="game">
-        <h3>Last playtest session</h3>
-        <p class="hint">Frame-time stats from the most recent play session, captured automatically from the backend's own frame log. Only V1 and V2 write telemetry today — V3 and V4 sessions produce no numbers. Lower 1% low = fewer stutters.</p>
-        <div id="lastSessionPanel" style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--line-2);border-radius:6px;background:rgba(255,255,255,.02);font-size:12px;color:var(--faint)">No session recorded yet. Play once with V1 or V2 to populate this.</div>
-        <h3>System check</h3>
-        <p class="hint">One-glance look at your PC's game-ready state. Green = good. Amber = fixable. The launcher re-runs these checks every time you open Settings.</p>
-        <div id="sysCheckList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px"></div>
-        <h3>Hardware profile</h3>
-        <p class="hint">Pick what is in your PC. Type to search, use chips to filter, click the detected hint to auto-fill. Apply writes the tuned Settings.</p>
-        <label class="field"><span class="lbl">GPU</span>
-          <div class="hwChips" data-target="hwGpuInput" style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">
-            <button type="button" class="btn sm hwChip active" data-filter="">All</button>
-            <button type="button" class="btn sm hwChip" data-filter="nvidia">NVIDIA</button>
-            <button type="button" class="btn sm hwChip" data-filter="amd">AMD</button>
-            <button type="button" class="btn sm hwChip" data-filter="intel">Intel</button>
-            <button type="button" class="btn sm hwChip" data-filter="mobile">Mobile</button>
-          </div>
-          <input type="text" id="hwGpuInput" list="hwGpuList" autocomplete="off" spellcheck="false" placeholder="Start typing a GPU — e.g. RTX 4070">
-          <datalist id="hwGpuList"></datalist>
-          <span class="hint hwDetected" id="hwGpuDetected" style="display:block;margin-top:4px"></span>
-        </label>
-        <label class="field"><span class="lbl">CPU</span>
-          <input type="text" id="hwCpuInput" list="hwCpuList" autocomplete="off" spellcheck="false" placeholder="Start typing a CPU — e.g. Ryzen 7 7800X3D">
-          <datalist id="hwCpuList"></datalist>
-          <span class="hint hwDetected" id="hwCpuDetected" style="display:block;margin-top:4px"></span>
-        </label>
-        <label class="field"><span class="lbl">RAM</span>
-          <input type="text" id="hwRamInput" list="hwRamList" autocomplete="off" spellcheck="false" placeholder="Start typing — e.g. 32 GB DDR5 6000 MHz">
-          <datalist id="hwRamList"></datalist>
-          <span class="hint hwDetected" id="hwRamDetected" style="display:block;margin-top:4px"></span>
-        </label>
-        <div id="hwPreview" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line-2);border-radius:6px;background:rgba(255,255,255,.02);font-size:12px;color:var(--faint);white-space:pre-line">Pick a GPU/CPU/RAM to see estimated fps per backend.</div>
-        <button type="button" class="btn pri" id="hwApplyBtn">Apply hardware profile</button>
-        <h3>DLSS / Frame Generation (V4)</h3>
-        <p class="hint">V4 (Foxhound) can use NVIDIA's Streamline SDK for DLSS Super Resolution and DLSS 3 Frame Generation in place of the title's own upscaling. The SDK is installed next to the launcher as <code>streamline/</code>. V4 auto-detects it. One-click Install downloads the latest release from NVIDIA's GitHub and unpacks it; no DLLs ship in our installer.</p>
-        <div class="field">
-          <span class="lbl">Streamline SDK</span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span id="streamlineStatus" style="font-size:12px;color:var(--faint)">Checking…</span>
-            <button type="button" class="btn pri" id="streamlineInstallBtn">Install from NVIDIA</button>
-          </div>
-        </div>
-        <h3>Game files</h3>
-        <label class="field"><span class="lbl">Game executable</span>
-          <div class="with-btn"><input class="mono" id="exeInput" placeholder="C:\path\to\game_scarlett_master.exe" spellcheck="false">
-            <button type="button" class="btn" id="exeBrowseBtn">Browse…</button></div></label>
-        <label class="field"><span class="lbl">Game data folder</span>
-          <div class="with-btn"><input class="mono" id="dataInput" placeholder="C:\path\to\game data" spellcheck="false">
-            <button type="button" class="btn" id="dataBrowseBtn">Browse…</button></div></label>
-        <p class="hint">The folder that holds the <code>.rpf</code> archives. It becomes the working directory at launch. Browse saves the path straight away.</p>
-        <h3>Controller</h3>
-        <label class="field"><span class="lbl">DualSense handling</span>
-          <select id="dualsenseInput">
-            <option value="auto">Auto — XInput only, unless a bare DualSense is connected</option>
-            <option value="off">Off — leave the pad to a remapper (Steam Input, DS4Windows, DualSenseX)</option>
-            <option value="both">Both — an XInput pad and a native DualSense together</option>
-          </select></label>
-        <p class="hint">Choose Off when a remapper already translates the pad. Sent to Vice as <code>VICE_DUALSENSE</code>.</p>
-      </div>
-
-      <div data-pane="graphics" hidden>
-        <h3>Lighting</h3>
-        <label class="opt"><span><b>Ray tracing</b><small>Lights dark interiors and unexplored areas. About a third slower.</small></span><input type="checkbox" id="rtInput"></label>
-        <label class="opt"><span><b>Ray-tracing ambient stand-in</b><small>Stops ray-traced scenes collapsing to black when the lighting data is thin. Only does anything with ray tracing on.</small></span><input type="checkbox" id="ambientRtInput"></label>
-        <label class="field"><span class="lbl">Ambient brightness <em id="ambientVal"></em></span>
-          <input type="range" id="ambientInput" min="0" max="2.0" step="0.05"></label>
-        <p class="hint">0 is automatic. Raise it to brighten dark scenes — no fps cost.</p>
-        <h3>Auto-tune</h3>
-        <label class="field"><span class="lbl">Bias</span>
-          <select id="autotuneModeInput">
-            <option value="ultra">Ultra performance — maximum fps; distant objects can show flat black patches</option>
-            <option value="performance">Performance — 720p, lowest shaders, every CPU thread</option>
-            <option value="balanced">Balanced — recommended</option>
-            <option value="quality">Quality — best visuals, lower fps</option>
-          </select></label>
-        <div class="chips"><button class="btn" id="autoTuneBtn">Auto-tune for my hardware</button></div>
-        <p class="hint" id="tierHint"></p>
-        <label class="opt" style="margin-top:10px"><span><b>Optimization mode</b><small>Forces the low-tier performance preset and overrides auto-tune.</small></span><input type="checkbox" id="optInput"></label>
-        <h3>Resolution</h3>
-        <label class="field"><span class="lbl">PC upscaler</span>
-          <select id="upscalerInput">
-            <option value="">Off — the game's own path</option>
-            <option value="dlss-quality">NVIDIA DLSS Quality — recommended on RTX cards</option>
-            <option value="dlss-balanced">NVIDIA DLSS Balanced</option>
-            <option value="dlss-performance">NVIDIA DLSS Performance — most fps</option>
-            <option value="fsr-quality">AMD FSR Quality — recommended on AMD and Intel</option>
-            <option value="fsr-balanced">AMD FSR Balanced</option>
-            <option value="fsr-performance">AMD FSR Performance — most fps</option>
-            <option value="dlss-4k-quality">DLSS 4K Quality — for a 4K monitor</option>
-            <option value="dlss-4k-balanced">DLSS 4K Balanced</option>
-            <option value="dlss-4k-performance">DLSS 4K Performance</option>
-            <option value="fsr-4k-quality">FSR 4K Quality</option>
-          </select></label>
-        <p class="hint">Renders at a lower internal resolution and upscales, keeping shaders correct. On RTX cards with driver 537 or newer, DLSS is the biggest free fps gain.</p>
-        <label class="field"><span class="lbl">Output resolution</span>
-          <select id="outputInput">
-            <option value="">Auto — tier default</option>
-            <option value="1280x720">1280 × 720 — fastest</option>
-            <option value="1664x936">1664 × 936</option>
-            <option value="1920x1080">1920 × 1080</option>
-            <option value="2560x1440">2560 × 1440</option>
-            <option value="3840x2160">3840 × 2160 — slowest</option>
-          </select></label>
-        <label class="field"><span class="lbl">Internal render scale <em id="renderScaleVal"></em></span>
-          <input type="range" id="renderScaleInput" min="0" max="1.0" step="0.05"></label>
-        <p class="hint">0 is automatic. 0.5–1.0 overrides the game's internal scale: lower is faster and softer.</p>
-        <h3>Pipelines</h3>
-        <label class="field"><span class="lbl">Pipeline stand-in budget</span>
-          <select id="pipelineWaitInput">
-            <option value="">Auto — tier default</option>
-            <option value="quality">Quality — wait up to 10 s for new pipelines, no flashes</option>
-            <option value="balanced">Balanced — wait 500 ms</option>
-            <option value="perf">Performance — wait 150 ms, more stand-in frames</option>
-          </select></label>
-        <p class="hint">How long a frame waits for a new pipeline before drawing a stand-in instead.</p>
-      </div>
-
-      <div data-pane="fg" hidden>
-        <h3>Frame generation</h3>
-        <label class="field"><span class="lbl">Method <em id="fgVendor"></em></span>
-          <select id="fgInput">
-            <option value="off">Off</option>
-            <option value="smooth-motion" data-need="smooth_motion">NVIDIA Smooth Motion — driver-level, free</option>
-            <option value="afmf" data-need="afmf">AMD Fluid Motion Frames — driver-level, free</option>
-            <option value="lossless-scaling" data-need="lossless_scaling">Lossless Scaling — Steam, paid</option>
-            <option value="magpie" data-need="magpie">Magpie — open source, free</option>
-            <option value="dlss" disabled>DLSS Frame Generation — not supported for this title</option>
-          </select></label>
-        <label class="field"><span class="lbl">Multiplier</span>
-          <select id="fgMultInput">
-            <option value="2">2× — 30 → 60 fps</option>
-            <option value="3">3× — 30 → 90 fps</option>
-            <option value="4">4× — 30 → 120 fps</option>
-            <option value="5">5× — 30 → 150 fps</option>
-            <option value="6">6× — 30 → 180 fps</option>
-            <option value="7">7× — 30 → 210 fps</option>
-            <option value="8">8× — 30 → 240 fps</option>
-            <option value="10">10× — 30 → 300 fps</option>
-            <option value="12">12× — 30 → 360 fps</option>
-            <option value="15">15× — 30 → 450 fps</option>
-            <option value="20">20× — 30 → 600 fps (Lossless Scaling maximum)</option>
-          </select></label>
-        <p class="hint">Driver-level methods are switched on in your GPU's own control panel. Lossless Scaling and Magpie are started for you when you press Play.</p>
-      </div>
-
-      <div data-pane="presets" hidden>
-        <h3>One-click presets</h3>
-        <p class="hint">Each preset is applied and saved the moment you click it.</p>
-        <div class="presets">
-          <button class="btn preset" id="emergencyPerfBtn"><b>Emergency performance</b><small>Every knob at its fastest. For when the game is unplayably choppy or flashing.</small></button>
-          <button class="btn preset" id="maxThroughputBtn"><b>Max throughput</b><small>Async submit and late-wait on.</small></button>
-          <button class="btn preset" id="maxStabilityBtn"><b>Max stability</b><small>Stability mode, skip mesh shaders, and the TDR fix file.</small></button>
-          <button class="btn preset" id="cinematicBtn"><b>Cinematic smooth</b><small>Long waits for correct shaders. Best for cutscenes.</small></button>
-          <button class="btn preset" id="ultraSmoothBtn"><b>Ultra smooth gameplay</b><small>Never pauses for a pipeline — brief stand-in frames instead.</small></button>
-          <button class="btn preset" id="balancedSmoothBtn"><b>Balanced smooth</b><small>Full graphics with the smooth-submit stack.</small></button>
-          <button class="btn preset" id="emergencyPerfResetBtn"><b>Reset to defaults</b><small>Undo the performance tuning.</small></button>
-          <button class="btn preset" id="resetSafeBtn"><b>Clear all experimental flags</b><small>Back to the balanced baseline.</small></button>
-        </div>
-        <h3>GPU hang fix (TDR)</h3>
-        <p class="hint">A brief blue flash during heavy flicker is Windows resetting a GPU that stalled for two seconds. Raising that timeout to ten seconds lets the game ride out the spike. The fix is written as a <code>.reg</code> file in the launcher's data folder (Tools → Open saves folder): open it, accept the prompt, then reboot.</p>
-        <div class="chips">
-          <button class="btn" id="tdrFixBtn">Write TDR fix file</button>
-          <button class="btn" id="tdrFixAllBtn">Apply all TDR mitigations</button>
-        </div>
-      </div>
-
-      <div data-pane="advanced" hidden>
-        <h3>Threads</h3>
-        <p class="hint">Leave a field at 0 for automatic. Anything set here overrides the tier preset at launch.</p>
-        <div class="cols">
-          <label class="field"><span class="lbl">Record threads (THIN)</span><input id="thinThreadsInput" type="number" min="0" max="64" placeholder="0 = auto"></label>
-          <label class="field"><span class="lbl">Under-write threads (UNDER)</span><input id="underThreadsInput" type="number" min="0" max="64" placeholder="0 = auto"></label>
-          <label class="field"><span class="lbl">Landing threads (LAND)</span><input id="landThreadsInput" type="number" min="0" max="64" placeholder="0 = auto"></label>
-          <label class="field"><span class="lbl">Mapping threads (MAP)</span><input id="mapThreadsInput" type="number" min="0" max="64" placeholder="0 = auto"></label>
-          <label class="field"><span class="lbl">Pipeline compile workers</span><input id="pipelineWorkersInput" type="number" min="0" max="16" placeholder="0 = auto"></label>
-          <label class="field"><span class="lbl">Early texture streaming (ms per frame)</span><input id="earlyTexturesInput" type="number" min="0" max="100" placeholder="0 = auto"></label>
-        </div>
-        <h3>Trade-offs</h3>
-        <label class="opt"><span><b>Skip re-held landscape pieces</b><small>A little detail lost for about 1 fps.</small></span><input type="checkbox" id="landSkipInput"></label>
-        <label class="opt"><span><b>Lowest-quality pipeline variants</b><small>A little shader detail lost.</small></span><input type="checkbox" id="pipelineLowestInput"></label>
-        <label class="opt"><span><b>Keep GPU clocks boosted</b><small>Small fps gain between frames for slightly more power draw.</small></span><input type="checkbox" id="cardAwakeInput"></label>
-        <h3>GPU submission</h3>
-        <label class="opt"><span><b>Async submit</b><small>Submits command lists on a background thread to cut submit latency. Pairs with late-wait. <code>VICE_ASYNC_SUBMIT</code></small></span><input type="checkbox" id="asyncSubmitInput"></label>
-        <label class="opt"><span><b>Late-wait submissions</b><small>Runs frame prep, submit and copy-back as a pipeline instead of one after another. Helps CPU-bound scenes — turn it off if new flicker or crashes appear. <code>VICE_LATE_WAIT</code></small></span><input type="checkbox" id="lateWaitInput"></label>
-        <label class="opt"><span><b>Stability mode</b><small>The most conservative GPU submission: one indirect draw per list, serial pacing. Try it for GPU resets mid-scene. Costs 5–10% fps.</small></span><input type="checkbox" id="stabilityModeInput"></label>
-        <label class="opt"><span><b>Skip mesh-shader dispatches</b><small>Last resort for flicker and GPU-hang cascades. Anything drawn with mesh shaders — some characters, props and UI — becomes invisible. <code>VICE_MESH_TEST</code></small></span><input type="checkbox" id="skipMeshInput"></label>
-        <h3>GPU &amp; pipelines</h3>
-        <label class="field"><span class="lbl">GPU adapter override</span>
-          <input class="mono" type="text" id="adapterInput" placeholder="e.g. 1  or  RTX 4070" spellcheck="false"></label>
-        <p class="hint">A DXGI index or part of the adapter name. Leave empty for automatic. Needed on some laptops where the integrated GPU gets picked and the device is lost at once. <code>VICE_D3D12_ADAPTER</code></p>
-        <label class="field"><span class="lbl">Extra pipelines to skip</span>
-          <input class="mono" type="text" id="extraSkipInput" placeholder="e.g. 7115e46a79c78f98,59b1ba494f18c894" spellcheck="false"></label>
-        <p class="hint">Comma-separated 16-character hashes. Those draws are dropped, so whatever they rendered goes missing. Pipelines that hang the driver are added here automatically after a session. <code>VICE_SKIP_PIPELINES</code></p>
-        <h3>Storage</h3>
-        <label class="opt"><span><b>Native DirectStorage runtime</b><small>Recommended. Turn it off if scenes never finish loading — the game then falls back to worker-thread I/O.</small></span><input type="checkbox" id="dstorageNativeInput"></label>
-        <label class="field"><span class="lbl">DirectStorage I/O mode</span>
-          <select id="dstorageIoInput">
-            <option value="direct">Direct — bypass the Windows file cache (fastest, recommended)</option>
-            <option value="handles">Handles — Vice default, one handle per worker</option>
-            <option value="overlapped">Overlapped — one handle, overlapped reads</option>
-            <option value="one">One — serial through a single handle</option>
-            <option value="">Auto — let Vice choose</option>
-          </select></label>
-        <p class="hint">Only used on the worker-thread path. Direct stops Windows double-buffering multi-gigabyte reads; fall back only if your storage driver refuses sector-aligned reads. <code>VICE_DSTORAGE_IO</code></p>
-      </div>
-
-      <div data-pane="compat" hidden>
-        <h3>Unknown game builds</h3>
-        <label class="opt"><span><b>Safe-mode auto-patcher</b><small>For builds the launcher doesn't recognise. After the known signatures are applied, it scans the game executable for conditional jumps into trap pages and disables them — at most 20 per run, each one logged to a JSON file beside the executable. Leave it off for build 1.0.2.1.</small></span><input type="checkbox" id="autoPatchSafeInput"></label>
-        <label class="opt"><span><b>First-launch bisection tuning</b><small>For builds no signature matches. Every Play restores the executable from its backup, applies the next window of five candidates and launches. Lock the set if the game runs; move to the next attempt if it crashes. Use it only on a fresh install — a bad set can corrupt saves hours later.</small></span><input type="checkbox" id="bisectionModeInput"></label>
-      </div>
-
-      <div data-pane="diag" hidden>
-        <h3>Diagnostic switches</h3>
-        <p class="hint">These cost performance. Turn one on to capture a problem, then turn it off again.</p>
-        <label class="opt"><span><b>Verbose diagnostics</b><small>Full GPU crash capture (DRED) and info-level logs. Turn it on before reproducing a crash. Costs 5–10% fps.</small></span><input type="checkbox" id="verboseDiagInput"></label>
-        <label class="opt"><span><b>World read-back trace</b><small>Logs per-frame read-backs, scissors and buffer merges. Use it when one scene shows banding, glow or scrambled surfaces, then share the <code>walls_</code> lines from the log with a screenshot. It locates the fault; it doesn't fix it. <code>VICE_WALLS_TRACE</code></small></span><input type="checkbox" id="wallsTraceInput"></label>
-        <label class="opt"><span><b>RTV format mismatch log</b><small>Finds the cause of banding by comparing bound colour views against each pipeline's formats. Runs the bundled Vice-Diag build while it's on. Costs 5–10% fps. <code>VICE_RTV_FORMAT_LOG</code></small></span><input type="checkbox" id="rtvFormatLogInput"></label>
-        <label class="opt"><span><b>Indirect-rest diagnostic</b><small>Restores the old indirect-draw budgeting rule to test whether outdoor flicker gets worse. Leave it off for normal play. <code>VICE_INDIRECT_REST</code></small></span><input type="checkbox" id="indirectRestInput"></label>
-      </div>
-
-      <div data-pane="system" hidden>
-        <h3>Applied on every Play</h3>
-        <label class="opt"><span><b>High performance power plan</b><small>Stops Windows down-clocking the CPU and GPU. No admin rights or reboot needed.</small></span><input type="checkbox" id="powerPlanInput"></label>
-        <label class="opt"><span><b>Turn off Windows Game Mode</b><small>Game Mode often starves translation-layer threads.</small></span><input type="checkbox" id="gameModeOffInput"></label>
-        <h3>Windows settings</h3>
-        <p class="hint">These need a switch flipped by you. Each button opens the right page.</p>
-        <div class="chips">
-          <button class="btn" data-sys="hags">Hardware-accelerated GPU scheduling</button>
-          <button class="btn" data-sys="defender">Memory Integrity (Windows Security)</button>
-          <button class="btn" data-sys="visual_effects">Visual effects</button>
-          <button class="btn" data-sys="nvidia_cpl">NVIDIA Control Panel</button>
-          <button class="btn" data-sys="power">Power &amp; sleep</button>
-        </div>
-        <h3>Updates</h3>
-        <p class="hint">Automatic. Checked once at startup against the official release feed. If a newer version exists you are offered the download. The repository is baked into the build and cannot be redirected — this guarantees updates always reach you even if your config is reset. A backup channel takes over automatically if the primary is ever decommissioned.</p>
-      </div>
-
-      <div data-pane="tools" hidden>
-        <h3>Folders &amp; logs</h3>
-        <div class="chips">
-          <button class="btn" id="openLogsBtn">Open game folder</button>
-          <button class="btn" id="openSavesBtn" title="Save data lives here, separate from the rebuildable cache.">Open saves folder</button>
-          <button class="btn" id="openCacheBtn" title="Cached shaders and pipelines for the selected backend.">Open cache folder</button>
-          <button class="btn" id="openLauncherLogBtn" title="Session history and exit events — useful for support reports.">Open launcher log</button>
-        </div>
-        <h3>Backups &amp; reports</h3>
-        <div class="chips">
-          <button class="btn" id="backupSavesBtn" title="Zips the save folder to your Desktop with a timestamp.">Back up saves to Desktop</button>
-          <button class="btn" id="packageDiagBtn" title="Zips the launcher logs and a system snapshot into the data folder for sharing.">Package diagnostic bundle</button>
-        </div>
-        <h3>Settings presets</h3>
-        <div class="chips">
-          <button class="btn" id="savePresetBtn" title="Snapshot the saved settings so you can come back to them later.">Save settings preset</button>
-          <button class="btn" id="loadPresetBtn" title="Restore a snapshot you saved earlier.">Load preset…</button>
-        </div>
-        <p class="hint" style="margin-top:18px">Log <code>%LOCALAPPDATA%\ViceRecompile\launcher.log</code><br>Cache <code>%LOCALAPPDATA%\ViceRecompile\cache</code><br>Saves <code>%LOCALAPPDATA%\ViceRecompile\data</code><br>Presets <code>%APPDATA%\ViceRecompile\presets</code></p>
-      </div>
-    </div>
-
-    <div class="s-foot">
-      <p class="hint">Changes apply the next time you press Play.</p>
-      <button class="btn ghost" id="cancelBtn">Cancel</button><button class="btn pri" id="saveBtn">Save changes</button>
-    </div>
-  </div>
-</div>
-
-<!-- Confirm / pick dialog: replaces the browser's own confirm() and prompt() boxes -->
+<!-- Confirm / pick dialog -->
 <dialog class="ask" id="askDialog">
   <form method="dialog">
     <div id="askTitle"></div>
     <p id="askBody"></p>
     <div id="askList" hidden></div>
-    <menu><button class="btn ghost" value="">Cancel</button><button class="btn pri" id="askOk" value="ok">Continue</button></menu>
+    <menu><button class="btn quiet" value="">Cancel</button><button class="btn sun" id="askOk" value="ok">Continue</button></menu>
   </form>
+</dialog>
+
+<!-- AI optimiser -->
+<dialog class="ask ai" id="aiDialog">
+  <div style="font:26px/1.1 var(--head)">AI optimiser</div>
+  <p class="lead" style="margin-top:10px">Your Claude Code works on the game for this PC until it reaches your target. It starts the game, looks at it, presses controller buttons, measures FPS and changes settings by itself, with no permission pop-ups for those.</p>
+
+  <h3>What should it do?</h3>
+  <div class="jobs" id="aiJobs">
+    <button class="job all" data-job="all"><b>Do everything</b><small>All of the jobs below: get it running, hit the target, smooth it out, push the looks, then keep improving. Every permission on (code changes too when the Vice source is known).</small></button>
+    <button class="job" data-job="target"><b>Reach my FPS target</b><small>Best picture that holds your FPS.</small></button>
+    <button class="job" data-job="faster"><b>Keep making it faster</b><small>Hit the target, then keep finding gains.</small></button>
+    <button class="job" data-job="smooth"><b>Smooth out stutter</b><small>Raise the 1% lows, cut hitches.</small></button>
+    <button class="job" data-job="looks"><b>Best looks at my FPS</b><small>Push quality up while holding the target.</small></button>
+    <button class="job" data-job="fix"><b>Get it running</b><small>Fix crashes and hangs first, then FPS.</small></button>
+    <button class="job" data-job="report"><b>Just tell me</b><small>Measure and recommend; change nothing.</small></button>
+  </div>
+
+  <h3>Goal</h3>
+  <div class="grid3">
+    <label class="field"><span class="lbl">Target FPS (open world)</span><input type="number" id="aiTarget" min="1" max="1000" value="30"></label>
+    <label class="field"><span class="lbl">Time limit (hours, 0 = none)</span><input type="number" id="aiHours" min="0" step="0.5" value="0"></label>
+    <label class="field"><span class="lbl">Keep picture at least</span><select id="aiFloor"><option value="">No limit</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="veryhigh">Very high</option></select></label>
+  </div>
+  <label class="opt"><span><b>Don't stop at the target</b><small>Keep improving until the time limit, or until you press Stop the AI.</small></span><input type="checkbox" id="aiKeepGoing"></label>
+
+  <h3>It may</h3>
+  <label class="opt"><span><b>Change launcher settings and the preset</b><small>Saved, so the best result stays when it's done.</small></span><input type="checkbox" id="aiSettings" checked></label>
+  <label class="opt"><span><b>Try Vice switches per run</b><small>Test options from Vice's list without saving them.</small></span><input type="checkbox" id="aiSwitches" checked></label>
+  <label class="opt"><span><b>Drive the game with the controller</b><small>To get past menus and measure in the open world.</small></span><input type="checkbox" id="aiDrive" checked></label>
+  <label class="opt"><span><b>Use the launcher's Windows options</b><small>High Performance power plan, Game Mode off.</small></span><input type="checkbox" id="aiWindows"></label>
+  <label class="opt"><span><b>Change Vice's code and rebuild it</b><small>Needs the Vice source and Rust. It tests its own build and never replaces the installed Vice.exe.</small></span><input type="checkbox" id="aiCode"></label>
+  <label class="field" id="aiSrcBox" hidden><span class="lbl">Vice source folder</span>
+    <span class="with-btn"><input class="mono" id="aiSrc" placeholder="the folder with Cargo.toml"><button class="btn" id="aiSrcPick">Browse</button></span></label>
+
+  <h3>What it already knows</h3>
+  <div class="known" id="aiKnown"></div>
+  <label class="field" id="aiClaudeBox" hidden><span class="lbl">Claude Code (claude.exe)</span>
+    <span class="with-btn"><input class="mono" id="aiClaude" placeholder="not found: install Claude Code or pick claude.exe"><button class="btn" id="aiClaudePick">Browse</button></span></label>
+
+  <h3>Anything else?</h3>
+  <textarea id="aiExtra" placeholder="e.g. I mostly drive around the city at night. Don't touch frame generation."></textarea>
+
+  <details><summary>The brief it gets</summary><textarea class="mono" id="aiBrief" readonly></textarea></details>
+  <p class="msg" id="aiMsg"></p>
+
+  <menu>
+    <button class="btn danger" id="aiStop" hidden>Stop the AI</button>
+    <span style="flex:1"></span>
+    <button class="btn quiet" id="aiCancel">Close</button>
+    <button class="btn" id="aiCopy">Copy brief</button>
+    <button class="btn sun" id="aiGo">Start Claude Code</button>
+  </menu>
 </dialog>
 
 <script>
@@ -790,14 +875,13 @@
   const readout = (id, text, t) => { const e = el(id); e.textContent = text; tone(e, t); };
   const say = (t) => {
     const e = el('statusLog');
-    e.textContent = t; e.title = t;   // title: long errors are ellipsised in the dock
+    e.textContent = t; e.title = t;
     tone(e, { '✓': 'ok', '✕': 'bad', '⚠': 'warn' }[t[0]]);
   };
-  const NO_IPC = 'preview only — launcher backend not running';
-  const FG_NAMES = { 'off': 'Off', 'smooth-motion': 'NVIDIA Smooth Motion', 'afmf': 'AMD Fluid Motion', 'lossless-scaling': 'Lossless Scaling', 'magpie': 'Magpie', 'dlss': 'DLSS FG' };
+  const NO_IPC = 'preview only: the launcher backend is not running';
+  const PRESET_NAMES = { ultra: 'Ultra performance', low: 'Low', medium: 'Medium', high: 'High', veryhigh: 'Very high', max: 'Max' };
 
-  // Uncaught errors go to the status line: nobody opens devtools in a launcher,
-  // and a silent handler crash looks like a frozen UI.
+  // Uncaught errors go to the status line: nobody opens devtools in a launcher.
   window.addEventListener('error', (e) => { try { say('✕ UI error · ' + (e.message || e.type)); } catch (_) {} });
   window.addEventListener('unhandledrejection', (e) => { try { say('✕ UI error · ' + (e.reason && e.reason.message || e.reason)); } catch (_) {} });
 
@@ -826,39 +910,52 @@
     bo.classList.add('gone');
     setTimeout(() => bo.remove(), 450);
   };
-  setTimeout(() => { const t = el('bootText'); if (t) t.textContent = 'Still probing your hardware — the first check takes a few seconds…'; }, 4000);
+  setTimeout(() => { const t = el('bootText'); if (t) t.textContent = 'Still looking at your hardware. The first check takes a few seconds…'; }, 4000);
   // Never trap the user behind the boot screen if the backend doesn't answer.
   setTimeout(() => {
     const bo = el('bootOverlay');
-    if (bo && !bo.dataset.done) { dismissBoot(); say('✕ the launcher backend did not answer — try restarting ViceRecompile'); }
+    if (bo && !bo.dataset.done) { dismissBoot(); say('✕ the launcher backend did not answer; try restarting ViceRecompile'); }
   }, 15000);
+
+  // --- pages ---------------------------------------------------------
+  const go = (page, jump) => {
+    for (const p of document.querySelectorAll('[data-page]')) p.hidden = p.dataset.page !== page;
+    for (const b of el('nav').querySelectorAll('[data-go]')) {
+      if (b.dataset.go === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+    const target = jump && el(jump);
+    if (target) target.scrollIntoView({ block: 'start' }); else el('pages').scrollTop = 0;
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (b) go(b.dataset.go, b.dataset.jump);
+  });
+  el('jump').onclick = (e) => { const c = e.target.closest('[data-to]'); if (c) el(c.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   // --- settings form <-> config --------------------------------------
   // One table drives both loading (onStatus) and saving, so the two can't drift apart.
   // [input id, config key, default]
   const FIELDS = [
+    ['presetInput', 'preset', ''],
+    ['platformInput', 'platform', ''], ['linuxDirInput', 'linux_dir', ''],
     ['exeInput', 'game_exe', ''], ['dataInput', 'game_data_dir', ''],
-    ['fgInput', 'fg_mode', 'off'], ['fgMultInput', 'fg_multiplier', 2],
+    ['framegenInput', 'framegen', 0], ['fgTypeInput', 'fg_type', 'auto'],
     ['dualsenseInput', 'dualsense_mode', 'auto'],
-    ['rtInput', 'ray_tracing', false], ['ambientRtInput', 'ambient_rt_fallback', false],
-    ['optInput', 'optimization_mode', false],
-    ['outputInput', 'output_resolution', ''], ['upscalerInput', 'upscaler', ''],
-    ['renderScaleInput', 'render_scale', 0], ['ambientInput', 'ambient', 0],
-    ['pipelineWaitInput', 'pipeline_wait', ''], ['autotuneModeInput', 'autotune_mode', 'balanced'],
     ['thinThreadsInput', 'thin_threads', 0], ['underThreadsInput', 'under_threads', 0],
     ['landThreadsInput', 'land_threads', 0], ['mapThreadsInput', 'map_threads', 0],
     ['pipelineWorkersInput', 'pipeline_workers', 0], ['earlyTexturesInput', 'early_textures_ms', 0],
-    ['landSkipInput', 'land_skip', false], ['pipelineLowestInput', 'pipeline_lowest', false],
-    ['cardAwakeInput', 'card_awake', false],
+    ['landSkipInput', 'land_skip', false], ['cardAwakeInput', 'card_awake', false], ['copybackFullInput', 'copyback_full', false],
+    ['asyncSubmitInput', 'async_submit', false],
     ['powerPlanInput', 'power_plan_high', false], ['gameModeOffInput', 'game_mode_off', false],
-    ['autoPatchSafeInput', 'auto_patch_safe', false], ['bisectionModeInput', 'bisection_mode', false],
-    ['dstorageIoInput', 'dstorage_io', 'direct'], ['dstorageNativeInput', 'dstorage_native', true],
-    ['stabilityModeInput', 'stability_mode', false], ['verboseDiagInput', 'verbose_diagnostics', false],
-    ['skipMeshInput', 'skip_mesh_dispatches', false], ['lateWaitInput', 'late_wait', false],
-    ['indirectRestInput', 'indirect_rest', false], ['adapterInput', 'd3d12_adapter', ''],
-    ['wallsTraceInput', 'walls_trace', false], ['rtvFormatLogInput', 'rtv_format_log', false],
-    ['extraSkipInput', 'extra_skip_pipelines', ''], ['asyncSubmitInput', 'async_submit', false],
+    ['dstorageIoInput', 'dstorage_io', ''], ['adapterInput', 'd3d12_adapter', ''],
+    ['verboseDiagInput', 'verbose_diagnostics', false], ['skipMeshInput', 'skip_mesh_dispatches', false],
+    ['indirectRestInput', 'indirect_rest', false], ['wallsTraceInput', 'walls_trace', false],
+    ['modsInput', 'mods', false],
   ];
+  const FIELD_IDS = new Set(FIELDS.map(([id]) => id));
+  // Unsaved edits: the 15 s status echo must not overwrite them, and the save bar shows.
+  let dirty = false;
+  const setDirty = (on) => { dirty = on; show('saveBar', on); show('dirtyDot', on); };
   const fillForm = (s) => {
     for (const [id, key, def] of FIELDS) {
       const e = el(id), v = s[key] ?? def;
@@ -868,44 +965,47 @@
         if (e.tagName === 'SELECT' && e.selectedIndex < 0) e.value = def;   // saved value isn't an option
       }
     }
-    syncRanges();
+    if (!el('platformInput').value) el('platformInput').value = s.platform || 'windows';   // empty = the auto choice
+    markPreset(); markPlatform();
   };
   const collectConfig = () => Object.fromEntries(FIELDS.map(([id, key, def]) => {
     const e = el(id);
     if (e.type === 'checkbox') return [key, e.checked];
-    if (e.type === 'range') return [key, parseFloat(e.value) || 0];
     // `|| def`: a NaN serialises to null, the backend rejects the whole save, and nothing persists.
     if (typeof def === 'number') return [key, Math.max(0, parseInt(e.value, 10) || def)];
     return [key, e.value.trim()];
   }));
-  const syncRanges = () => {
-    for (const [input, label] of [['renderScaleInput', 'renderScaleVal'], ['ambientInput', 'ambientVal']]) {
-      const v = Number(el(input).value);
-      el(label).textContent = v ? `· ${v.toFixed(2)}` : '· Auto';
-    }
+  const saveForm = () => { const ok = call('setConfig', collectConfig()); setDirty(false); return ok; };
+  for (const ev of ['input', 'change']) document.addEventListener(ev, (e) => { if (FIELD_IDS.has(e.target.id)) setDirty(true); });
+
+  const markPreset = () => {
+    for (const b of el('presetCards').querySelectorAll('[data-preset]')) b.classList.toggle('active', b.dataset.preset === el('presetInput').value);
   };
-  el('renderScaleInput').oninput = el('ambientInput').oninput = syncRanges;
+  el('presetCards').onclick = (e) => {
+    const b = e.target.closest('[data-preset]');
+    if (b) { el('presetInput').value = b.dataset.preset; markPreset(); setDirty(true); }
+  };
+  const markPlatform = () => {
+    const p = el('platformInput').value;
+    for (const b of el('platformCards').querySelectorAll('[data-platform]')) b.classList.toggle('active', b.dataset.platform === p);
+    show('linuxBox', p === 'linux');
+  };
+  el('platformCards').onclick = (e) => {
+    const b = e.target.closest('[data-platform]');
+    if (b) { el('platformInput').value = b.dataset.platform; markPlatform(); setDirty(true); }
+  };
+  el('linuxBrowseBtn').onclick = () => call('pickLinuxDir');
 
   // --- status --------------------------------------------------------
   window.onStatus = (s) => {
     dismissBoot();
     window.__lastStatus = s;
-    fillForm(s);
+    if (!dirty) fillForm(s);
 
-    const mbi = el('mainBackendInput');
-    if (Array.isArray(s.backends)) {
-      if (mbi.options.length !== s.backends.length) mbi.replaceChildren(...s.backends.map(([v, label]) => new Option(label, v)));
-      mbi.value = String(s.backend_version || 2);
-    }
-    // Hardware profile pickers: fill datalist autocomplete lists + a clickable
-    // "(Detected: X)" hint that auto-fills the input. Filter chips above the
-    // GPU input narrow the datalist (NVIDIA/AMD/Intel/Mobile).
+    // Hardware pickers: datalist suggestions plus a clickable "Detected: X" hint.
     const hwFillDatalist = (listId, names) => {
       const dl = el(listId); if (!dl) return;
-      dl.innerHTML = '';
-      const frag = document.createDocumentFragment();
-      for (const n of names) { const o = document.createElement('option'); o.value = n; frag.appendChild(o); }
-      dl.appendChild(frag);
+      dl.replaceChildren(...names.map((n) => new Option('', n)));
     };
     const hwSetInput = (id, picked) => {
       const inp = el(id); if (!inp) return;
@@ -913,24 +1013,18 @@
     };
     const hwSetDetected = (hintId, inputId, detected) => {
       const h = el(hintId); if (!h) return;
-      if (!detected) { h.textContent = ''; h.onclick = null; return; }
-      h.textContent = '(Detected: ' + detected + ') — click to use';
-      h.style.cursor = 'pointer';
-      h.onclick = () => { const inp = el(inputId); if (!inp) return; inp.value = detected; inp.dispatchEvent(new Event('input', { bubbles: true })); };
+      h.textContent = detected ? `Detected: ${detected}. Click to use it.` : '';
+      h.onclick = detected ? () => { const inp = el(inputId); inp.value = detected; inp.dispatchEvent(new Event('input', { bubbles: true })); } : null;
     };
     if (Array.isArray(s.hw_catalogue_gpus)) {
       const gpuNames = s.hw_catalogue_gpus.map(e => Array.isArray(e) ? e[0] : e);
-      const gpuFps = {};
-      for (const e of s.hw_catalogue_gpus) { if (Array.isArray(e)) gpuFps[e[0]] = e[1] || []; }
       window.__hwCatalogue = {
         gpuNames,
-        gpuFps,
         cpus: Array.isArray(s.hw_catalogue_cpus) ? s.hw_catalogue_cpus.slice() : [],
         rams: Array.isArray(s.hw_catalogue_rams) ? s.hw_catalogue_rams.slice() : [],
       };
       const curFilter = (window.__hwGpuFilter || '').toLowerCase();
-      const filtered = curFilter ? gpuNames.filter(n => n.toLowerCase().includes(curFilter)) : gpuNames;
-      hwFillDatalist('hwGpuList', filtered);
+      hwFillDatalist('hwGpuList', curFilter ? gpuNames.filter(n => n.toLowerCase().includes(curFilter)) : gpuNames);
       hwFillDatalist('hwCpuList', window.__hwCatalogue.cpus);
       hwFillDatalist('hwRamList', window.__hwCatalogue.rams);
       const pick = Array.isArray(s.hw_pick) ? s.hw_pick : ['', '', ''];
@@ -941,75 +1035,43 @@
       hwSetDetected('hwGpuDetected', 'hwGpuInput', det[0]);
       hwSetDetected('hwCpuDetected', 'hwCpuInput', det[1]);
       hwSetDetected('hwRamDetected', 'hwRamInput', det[2]);
+      el('hwSummary').textContent = (s.platform === 'linux' ? 'Linux · ' : '') + (pick[0] || 'Pick your hardware');
     }
-    // Last playtest session panel — paint avg fps, 1% low, min, duration.
+
+    // Last play session: average, 1% low and minimum fps.
     const sessPanel = el('lastSessionPanel');
-    if (sessPanel) {
-      if (s.last_session && typeof s.last_session === 'object') {
-        const ls = s.last_session;
-        const fmt = (n, d=1) => (typeof n === 'number' && isFinite(n)) ? n.toFixed(d) : '—';
-        const when = ls.when_unix ? new Date(ls.when_unix * 1000).toLocaleString() : '—';
-        const dur  = ls.duration_s ? (ls.duration_s < 60 ? `${Math.round(ls.duration_s)} s` : `${Math.round(ls.duration_s/60)} min`) : '—';
-        const colour = (fps) => fps >= 30 ? 'var(--ok)' : fps >= 25 ? 'var(--warn)' : 'var(--bad)';
-        sessPanel.innerHTML =
-          `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">` +
-          `<div><div style="color:var(--faint);font-size:11px">Average FPS</div><div style="color:${colour(ls.avg_fps||0)};font-size:18px;font-weight:600">${fmt(ls.avg_fps)}</div></div>` +
-          `<div><div style="color:var(--faint);font-size:11px">1% Low FPS</div><div style="color:${colour(ls.one_pct_low_fps||0)};font-size:18px;font-weight:600">${fmt(ls.one_pct_low_fps)}</div></div>` +
-          `<div><div style="color:var(--faint);font-size:11px">Min FPS</div><div style="color:${colour(ls.min_fps||0)};font-size:18px;font-weight:600">${fmt(ls.min_fps)}</div></div>` +
-          `</div>` +
-          `<div style="margin-top:8px;color:var(--dim)">${ls.frames||0} frames over ${dur} · p99 frame time ${fmt(ls.p99_frame_ms,2)} ms · recorded ${when}</div>`;
-      } else {
-        sessPanel.textContent = 'No session recorded yet. Play once with V1 or V2 (V3/V4 don\'t emit frame telemetry today) to populate this.';
-      }
+    if (s.last_session && typeof s.last_session === 'object') {
+      const ls = s.last_session;
+      const fmt = (n, d = 1) => (typeof n === 'number' && isFinite(n)) ? n.toFixed(d) : '—';
+      const when = ls.when_unix ? new Date(ls.when_unix * 1000).toLocaleString() : '—';
+      const dur = ls.duration_s ? (ls.duration_s < 60 ? `${Math.round(ls.duration_s)} s` : `${Math.round(ls.duration_s / 60)} min`) : '—';
+      const t = (fps) => fps >= 30 ? 'ok' : fps >= 25 ? 'warn' : 'bad';
+      const box = (label, v) => `<div><span class="eyebrow">${label}</span><strong data-tone="${t(v || 0)}">${fmt(v)}</strong></div>`;
+      sessPanel.innerHTML = `<div class="fps">${box('Average fps', ls.avg_fps)}${box('1% low', ls.one_pct_low_fps)}${box('Lowest', ls.min_fps)}</div>`
+        + `<p class="fps-meta">${ls.frames || 0} frames over ${dur} · slowest 1% of frames took ${fmt(ls.p99_frame_ms, 2)} ms · ${when}</p>`;
+    } else {
+      sessPanel.innerHTML = '<p class="hint">Nothing recorded yet. Play once and your frame rate shows up here.</p>';
     }
-    // If a fresh bench result arrives while Settings is open, re-render.
-    window.onBenchStats = () => call('getStatus', {});
-    // System check panel — paint each row as a status dot + label + hint.
+    window.onBenchStats = () => call('status');
+
+    // Health check: one row per check.
     const sysList = el('sysCheckList');
-    if (sysList && Array.isArray(s.sys_check)) {
-      sysList.innerHTML = '';
-      const frag = document.createDocumentFragment();
-      const colour = { ok: 'var(--ok)', warn: 'var(--warn)', unknown: 'var(--faint)' };
-      const glyph  = { ok: '✓', warn: '!', unknown: '?' };
-      for (const [label, state, hint] of s.sys_check) {
+    if (Array.isArray(s.sys_check)) {
+      const glyph = { ok: '✓', warn: '!', unknown: '?' };
+      sysList.replaceChildren(...s.sys_check.map(([label, state, hint]) => {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.02)';
-        const dot = document.createElement('span');
-        dot.textContent = glyph[state] || '?';
-        dot.style.cssText = `color:${colour[state] || 'var(--faint)'};font-weight:bold;min-width:1em`;
+        row.className = 'check'; row.dataset.s = state;
+        const i = document.createElement('i'); i.textContent = glyph[state] || '?';
         const text = document.createElement('div');
-        text.style.cssText = 'flex:1;min-width:0';
-        const name = document.createElement('div'); name.textContent = label; name.style.fontWeight = '600';
-        const sub  = document.createElement('div'); sub.textContent  = hint;  sub.style.color = 'var(--dim)';
-        text.appendChild(name); text.appendChild(sub);
-        row.appendChild(dot); row.appendChild(text);
-        frag.appendChild(row);
-      }
-      sysList.appendChild(frag);
+        const b = document.createElement('b'); b.textContent = label;
+        const sub = document.createElement('span'); sub.textContent = hint;
+        text.append(b, sub); row.append(i, text);
+        return row;
+      }));
     }
-    // Streamline SDK status dot — set from the Status roundtrip.
     const slStatus = el('streamlineStatus');
-    if (slStatus) {
-      slStatus.textContent = s.streamline_present ? '✓ Installed — DLSS + Frame Gen available' : '✗ Not installed';
-      slStatus.style.color = s.streamline_present ? 'var(--ok)' : 'var(--warn)';
-    }
-    // Per-backend UI gating: grey settings the selected backend can't read.
-    // V2 has no pre-cache subcommands (auto-warms on first play).
-    // V3 (Neptune) ignores resolution / upscaler / frame-gen envs. Its pre-cache
-    // DOES work -- launcher branches the subcommand names per backend (translate +
-    // warm <path> on V3, shaders + warm --used on V1).
-    const UNSUPPORTED_BY_BACKEND = {
-      2: ['precacheShadersBtn','precachePipelinesBtn','precacheAllBtn'],
-      3: ['renderScaleInput','outputInput','upscalerInput','fgInput','fgMultInput'],
-    };
-    document.querySelectorAll('.backend-disabled').forEach(e => e.classList.remove('backend-disabled'));
-    document.querySelectorAll('[data-backend-locked]').forEach(e => { e.disabled = false; e.removeAttribute('data-backend-locked'); });
-    (UNSUPPORTED_BY_BACKEND[s.backend_version] || []).forEach(id => {
-      const node = el(id); if (!node) return;
-      node.disabled = true; node.setAttribute('data-backend-locked','1');
-      node.title = 'Not available on this backend';
-      (node.closest('label') || node.closest('.row') || node).classList.add('backend-disabled');
-    });
+    slStatus.textContent = s.streamline_present ? 'Installed: DLSS and DLSS frame generation are available.' : 'Not installed.';
+    tone(slStatus, s.streamline_present ? 'ok' : 'warn');
 
     const dismissed = Array.isArray(s.dismissed_banners) ? s.dismissed_banners : [];
     const isDismissed = (id) => dismissed.includes(id);
@@ -1019,9 +1081,7 @@
     const lowDisk = typeof s.cache_free_gb === 'number' && s.cache_free_gb < 20;
     const incomplete = !!(s.game_data_dir && s.game_data_dir_exists && !s.game_master_exe_present);
     const hagsOff = s.hags_enabled === false && !isDismissed('hags');
-    // V2 (AnyXboxX) auto-warms on first play; manual pre-cache not applicable
-    // and the three buttons are greyed, so the "not pre-cached" nag is noise.
-    const noPrecache = !s.precache_completed && !isDismissed('precache') && s.backend_version !== 2;
+    const noPrecache = !s.precache_completed && !isDismissed('precache');
 
     show('hagsWarning', hagsOff);
     show('lowRamWarning', lowRam);            el('freeRamGb').textContent = s.free_ram_gb ?? '?';
@@ -1031,75 +1091,55 @@
     show('lowDiskWarning', lowDisk);          el('freeGb').textContent = s.cache_free_gb ?? '?';
     show('precacheWarningBanner', noPrecache);
     // Crash-pattern nudge stays off by user request; the element and its buttons are kept.
-    show('crashPatternBanner', false && s.recent_crashes >= 2 && !s.stability_mode && !s.skip_mesh_dispatches && !isDismissed('crash'));
+    show('crashPatternBanner', false && s.recent_crashes >= 2 && !isDismissed('crash'));
     el('recentCrashCount').textContent = String(s.recent_crashes || 0);
 
-    // Pre-flight summary: what fired, for the dock tag and the diagnostic copy.
     const issues = [];
-    if (hagsOff) issues.push('HAGS off');
-    if (noPrecache) issues.push('pre-cache incomplete');
+    if (hagsOff) issues.push('GPU scheduling off');
+    if (noPrecache) issues.push('shader cache not built');
     if (lowDisk) issues.push(`cache drive low (${s.cache_free_gb} GB)`);
-    if (s.game_dir_is_hdd === true) issues.push('game on HDD');
+    if (s.game_dir_is_hdd === true) issues.push('game on a hard disk');
     if (oldDriver) issues.push(`NVIDIA driver ${s.nvidia_driver} too old`);
-    if (lowRam) issues.push(`free RAM low (${s.free_ram_gb} GB)`);
-    if (incomplete) issues.push('incomplete install');
+    if (lowRam) issues.push(`free memory low (${s.free_ram_gb} GB)`);
+    if (incomplete) issues.push('game folder incomplete');
     window.__preflightIssues = issues;
     const pt = el('preflightTag');
-    pt.textContent = issues.length ? `⚠ ${issues.length} pre-flight issue${issues.length > 1 ? 's' : ''}` : '✓ pre-flight clean';
-    pt.title = issues.length ? issues.join('\n') : 'All seven checks pass: GPU scheduling, pre-cache, cache disk, drive type, NVIDIA driver, free memory, install complete.';
+    pt.textContent = issues.length ? `⚠ ${issues.length} thing${issues.length > 1 ? 's' : ''} to check` : '✓ all checks pass';
+    pt.title = issues.length ? issues.join('\n') : 'GPU scheduling, shader cache, cache drive, drive type, NVIDIA driver, free memory and game folder all look good.';
     tone(pt, issues.length ? 'warn' : 'ok');
 
-    // System card
-    const st = s.game_build_status || '';
-    const canTune = !s.bisection_mode && (st.startsWith('partial') || st.startsWith('unknown'));
-    el('buildTag').textContent = s.game_exists ? (s.game_build_tag || 'no tag') : '—';
-    if (!s.game_exists) readout('buildVerdict', 'no game selected');
-    else if (st === 'complete') readout('buildVerdict', '✓ fully supported', 'ok');
-    else if (st.startsWith('partial')) readout('buildVerdict', `⚠ ${st} patches match`, 'warn');
-    else if (st.startsWith('unknown')) readout('buildVerdict', '✕ unknown build — no patches match', 'bad');
-    else readout('buildVerdict', st || '—');
-    show('buildTuneBtn', s.game_exists && canTune);
     el('gpuProfileReadout').textContent = s.gpu_profile || '—';
     el('driverReadout').textContent = s.nvidia_driver ? ` · driver ${s.nvidia_driver}` : '';
     readout('hwTierReadout', s.hw_tier || '—', s.hw_tier === 'balanced' ? 'ok' : 'warn');
     const plan = s.active_power_plan || '—';
     readout('powerPlanReadout', plan, plan.toLowerCase().includes('high') ? 'ok' : 'warn');
-    const gm = s.game_mode_on;   // off is the good state for a translation layer
+    const gm = s.game_mode_on;
     readout('gameModeReadout', gm === true ? 'on' : gm === false ? 'off' : '—', gm === false ? 'ok' : gm === true ? 'warn' : '');
     const grade = (id, v, good, okay, unit) => typeof v === 'number'
       ? readout(id, v + unit, v >= good ? 'ok' : v >= okay ? 'warn' : 'bad') : readout(id, '—');
     grade('freeRamReadout', s.free_ram_gb, 12, 8, ' GB');
     grade('freeDiskReadout', s.cache_free_gb, 50, 20, ' GB');
     grade('winBuildReadout', s.windows_build, 26100, 22631, '');
-
-    show('bisectBar', !!s.bisection_mode);
-    el('bisectAttempt').textContent = 'attempt ' + ((s.bisection_attempt || 0) + 1);
-
-    const tierNames = { ram: 'memory-limited (aggressive performance)', cpu: 'CPU-limited (fewer hot threads)', gpu: 'GPU-limited (lowest pipeline variants)', balanced: 'balanced (quality-first defaults)' };
-    const gpuProfiles = { 'nvidia-laptop': 'NVIDIA laptop 6 GB (3050 / 3060)', 'nvidia-lite': 'NVIDIA 8 GB (3050 / 4060)', 'nvidia-4070': 'NVIDIA 4070-class (4070 / 4070 Ti)', 'nvidia-4090': 'NVIDIA 4080 / 4090 / 5080 / 5090', 'amd-7900xtx': 'AMD RDNA 2/3 (6700 – 7900 XTX)', 'intel-arc': 'Intel Arc' };
-    el('tierHint').textContent = `Detected: ${gpuProfiles[s.gpu_profile] || s.gpu_profile}, ${tierNames[s.hw_tier] || s.hw_tier}. Auto-tune rewrites the graphics and advanced settings to match the bias above.`;
     el('verLabel').textContent = 'v' + s.version;
 
-    // Pre-flight card
-    if (s.game_exists) readout('exeState', `Found · ${(s.game_size / 1048576).toFixed(1)} MB`, 'ok');
-    else readout('exeState', 'Not found — set it in Settings', 'bad');
-    if (s.game_data_dir_exists) readout('dataState', 'Folder found', 'ok');
-    else readout('dataState', s.game_data_dir ? 'Folder missing' : 'Not set', s.game_data_dir ? 'bad' : 'warn');
-    const fg = s.fg_mode || 'off';
-    el('fgSummary').textContent = fg === 'off' ? 'Off' : `${FG_NAMES[fg] || fg} · ${s.fg_multiplier || 2}×`;
-    // Cache row comes from the files on disk, so it stays right across restarts.
-    // Skipped mid-run: the progress handler owns the row then.
+    // Home tiles
+    if (s.game_exists) readout('exeState', `Found · ${(s.game_size / 1048576).toFixed(0)} MB`, 'ok');
+    else readout('exeState', 'Not set up yet', 'bad');
+    el('dataState').textContent = s.game_data_dir_exists ? 'Game folder found' : s.game_data_dir ? 'Game folder missing' : 'Choose your game folder';
+    el('presetSummary').textContent = PRESET_NAMES[s.preset] || 'Your in-game choices';
+    el('fgSummary').textContent = (s.framegen | 0) >= 2 ? `${s.framegen}× · ${{ auto: 'automatic', dlss: 'DLSS', fsr: 'FSR 3', fsr4: 'FSR 4' }[s.fg_type] || 'automatic'}` : 'Off';
+    // Cache tile comes from the files on disk; mid-run the progress handler owns it.
     if (!window._cacheRunning) {
       const ns = s.cache_shaders | 0, np = s.cache_pipelines | 0;
-      if (!ns && !np) readout('cacheSummary', 'Not cached yet', 'warn');
-      else readout('cacheSummary', `${ns.toLocaleString()} shader files · ${np ? np.toLocaleString() + ' pipelines' : 'no pipelines yet'}`, np ? 'ok' : 'warn');
+      if (!ns && !np) readout('cacheSummary', 'Not built yet', 'warn');
+      else readout('cacheSummary', `${ns.toLocaleString()} shaders` + (np ? ` · ${np.toLocaleString()} pipelines` : ''), np ? 'ok' : 'warn');
     }
 
-    el('kicker').className = 'kicker ' + (s.can_launch ? 'ready' : 'setup');
-    el('kickerText').textContent = s.can_launch ? 'Ready to launch' : 'Setup needed';
-    if (!window._gameRunning) {   // don't clobber a live Stop button or the result of the last session
+    el('kicker').className = 'pill ' + (s.can_launch ? 'ready' : 'setup');
+    el('kickerText').textContent = s.can_launch ? 'Ready to play' : 'Finish setting up';
+    if (!window._gameRunning) {   // don't clobber a live Stop button or the last session's result
       el('playBtn').disabled = !s.can_launch;
-      if (!window._statusSeen || !s.can_launch) say(s.can_launch ? 'ready' : 'open Settings to point at your game');
+      if (!window._statusSeen || !s.can_launch) say(s.can_launch ? 'ready' : 'set your game files under Advanced → Game files');
     }
     window._statusSeen = true;
   };
@@ -1111,12 +1151,11 @@
     const m = Math.floor(s / 60);
     return m < 60 ? `${m}m ${s % 60}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
   };
-  // Play button has three modes: 'idle' (Play), 'launching' (Cancel — pre-flight
-  // or spawn in flight, no pid yet), 'running' (Stop — pid live).
+  // 'idle' (Play), 'launching' (Cancel: no pid yet), 'running' (Stop: pid live).
   const BTN_HTML = {
     idle:      '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Play',
     launching: '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" fill="none"/></svg>Cancel',
-    running:   '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop',
+    running:   '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop',
   };
   const setPlayMode = (mode) => {
     window._playMode = mode;
@@ -1130,8 +1169,8 @@
   // Which of the four launch steps a backend stage message belongs to. First match wins.
   const STEP_OF = [
     [/process started/, 3],
-    [/^(preflight OK|launch mode|game dir|FG:|spawning|GPU profile|ray tracing|RT ambient|auto-tune|override)/, 2],
-    [/patch|bisection|stub DLL|deploy|build-report/, 1],
+    [/^(preflight OK|launch mode|game dir|spawning)/, 2],
+    [/game exe|stub DLL|deploy|restored/, 1],
   ];
   let launchStep = 0, clockTimer = 0, lastExitPid = 0;
   // state: 'run' (starting), 'live' (game up), 'err' (failed or crashed), or null to hide.
@@ -1157,19 +1196,25 @@
   };
 
   window.onPlayResult = (r) => {
+    if (r.ok && r.linux) {
+      // Wine gives the launcher no handle on a Linux process: hand off, don't track.
+      setPlayMode('idle'); launchView(null);
+      say('✓ started on Linux: the game opens in its own window. Its log is local/run/last.log in the ViceLinux folder.');
+      return;
+    }
     if (r.ok) {
-      if (r.pid === lastExitPid) return;   // died so fast its exit event beat this one here
+      if (r.pid === lastExitPid) return;   // died so fast its exit event got here first
       setPlayMode('running');
       launchStep = 4;
-      launchView('live', 'Game running', `pid ${r.pid} · press Stop to end the session`);
+      launchView('live', 'Playing', 'Have fun. Press Stop to end the session.');
       const started = Date.now();
       clearInterval(clockTimer);
       clockTimer = setInterval(() => { el('launchClock').textContent = fmtEta(Math.floor((Date.now() - started) / 1000)); }, 1000);
-      say(r.precache_warning ? `⚠ ${r.precache_warning}` : `running · pid ${r.pid} · press Stop to end`);
+      say(r.precache_warning ? `⚠ ${r.precache_warning}` : `playing · pid ${r.pid}`);
     } else {
       setPlayMode('idle');
       if (/cancelled/.test(r.err || '')) { launchView(null); say('launch cancelled'); }
-      else { launchView('err', "Couldn't start the game", r.err); say(`✕ launch failed · ${r.err}`); }
+      else { launchView('err', "The game didn't start", r.err); say(`✕ launch failed · ${r.err}`); }
     }
   };
 
@@ -1179,15 +1224,13 @@
     setPlayMode('idle');
     const secs = r.seconds_alive ?? 0;
     const crashed = r.kind === 'crashed' || r.kind === 'crashed_too_fast';
-    if (r.kind === 'stopped')               say(`session stopped after ${fmtEta(secs)}`);
-    else if (r.kind === 'crashed_too_fast') say(`✕ crashed after ${secs}s · ${r.crash_reason || 'no crash report'} · use Copy diagnostic for bug reports`);
-    else if (r.kind === 'crashed')          say(`✕ crashed after ${secs}s · exit ${r.exit_code ?? '?'} · use Copy diagnostic for bug reports`);
+    if (r.kind === 'stopped')               say(`stopped after ${fmtEta(secs)}`);
+    else if (r.kind === 'crashed_too_fast') say(`✕ crashed after ${secs}s · ${r.crash_reason || 'no crash report'}`);
+    else if (r.kind === 'crashed')          say(`✕ crashed after ${secs}s · exit ${r.exit_code ?? '?'}`);
     else if (!r.ok)                         say(`✕ launch failed · ${r.err}`);
-    else                                    say(`✓ session ended after ${fmtEta(secs)} · code ${r.exit_code ?? '?'}`);
+    else                                    say(`✓ session ended after ${fmtEta(secs)}`);
     if (crashed) {
-      launchView('err', `Crashed after ${fmtEta(secs)}`, `Exit code ${r.exit_code ?? '?'}. A diagnostic bundle is being packaged; Copy diagnostic adds your system details for a bug report.`);
-      // Point at Copy diagnostic for ten seconds, and package a bundle unasked —
-      // one less click between a crash and a shareable zip.
+      launchView('err', `The game crashed after ${fmtEta(secs)}`, `Exit code ${r.exit_code ?? '?'}. A diagnostic zip is being made. System → "Copy details for a bug report" adds your PC's details.`);
       const cd = el('copyDiagBtn');
       cd.classList.add('flash');
       setTimeout(() => cd.classList.remove('flash'), 10000);
@@ -1195,63 +1238,48 @@
     } else {
       launchView(null);
     }
-    // Bisection: a death under 30 s means this window probably hit a trap.
-    if (r.kind !== 'stopped' && (r.kind === 'crashed_too_fast' || secs < 30)) {
-      readout('bisectHint', `✕ crashed in ${secs}s — try Next attempt`, 'bad');
-    }
     const foot = el('playConsoleFoot');
-    foot.textContent = `${_playLines} line(s) · ${r.kind || 'exited'} after ${secs}s · log kept under %LOCALAPPDATA%\\ViceRecompile\\data\\logs`;
+    foot.textContent = `${_playLines} line(s) · ${r.kind || 'exited'} after ${secs}s · full log in %LOCALAPPDATA%\\ViceRecompile\\data\\logs`;
     tone(foot, crashed ? 'bad' : '');
     call('status');
-  };
-
-  window.onBisectHealth = (r) => {
-    // 60 s check: alive and no new crash dump means healthy; anything else is a fail.
-    if (r.alive && (r.dumps_created || 0) === 0) readout('bisectHint', '✓ 60 s check — still running, no crash dumps. Lock it when ready, or play on to be sure.', 'ok');
-    else if (!r.alive) readout('bisectHint', `✕ 60 s check — the game is no longer running (attempt ${r.attempt + 1}). Try Next attempt.`, 'bad');
-    else readout('bisectHint', `✕ 60 s check — ${r.dumps_created} crash dump(s) written. Try Next attempt.`, 'bad');
   };
 
   window.onUpdateAvailable = async (r) => {
     say(`update available: ${r.tag} (you have ${r.current})`);
     const canInstall = r.install_url && r.install_url.startsWith('https://');
-    const body = `Installed  ${r.current}\nLatest  ${r.tag}\n\n` + (canInstall
-      ? 'Download and install it now? The launcher closes and reopens.'
-      : 'Open the release page to download it?');
-    if (!await ask('Update available', body, canInstall ? 'Install update' : 'Open release page')) return;
+    const body = `You have ${r.current}. The newest is ${r.tag}.\n\n` + (canInstall
+      ? 'Install it now? The launcher closes and opens again.'
+      : 'Open the download page?');
+    if (!await ask('A new version is out', body, canInstall ? 'Install' : 'Open download page')) return;
     if (canInstall) {
-      say('downloading update…');
-      const uo = el('updateOverlay');
-      if (uo) {
-        el('updateText').textContent = `Updating to ${r.tag}…`;
-        uo.classList.add('show');
-      }
+      say('downloading the update…');
+      el('updateText').textContent = `Updating to ${r.tag}…`;
+      el('updateOverlay').classList.add('show');
       call('applyUpdate', r.install_url);
     } else call('openUrl', r.url);
   };
   window.onUpdateFailed = (r) => {
-    const uo = el('updateOverlay');
-    if (uo) uo.classList.remove('show');
-    say(`✕ update failed: ${r.msg} — try again later`);
+    el('updateOverlay').classList.remove('show');
+    say(`✕ update failed: ${r.msg}. Try again later.`);
   };
 
-  // --- pre-cache -----------------------------------------------------
-  const KIND_NAME = { shaders: 'shaders', pipelines: 'pipelines', sweep: 'whole-game shaders', all: 'everything' };
+  // --- shader cache --------------------------------------------------
+  const KIND_NAME = { shaders: 'shaders', pipelines: 'pipelines', sweep: 'all game shaders', all: 'everything' };
   const KIND_BTN  = { all: 'precacheAllBtn', shaders: 'precacheShadersBtn', pipelines: 'precachePipelinesBtn' };
-  const KIND_BTN_LABEL = { all: 'Pre-cache all', shaders: 'Pre-cache shaders', pipelines: 'Pre-warm pipelines' };
+  const KIND_BTN_LABEL = { all: 'Build everything', shaders: 'Translate shaders', pipelines: 'Warm pipelines' };
   const lockPrecacheButtons = (runningKind) => {
     const running = runningKind != null;
     window._cacheRunning = running;
-    // Reset is locked too: wiping the cache under a running pass corrupts the run.
+    // Clear is locked too: wiping the cache under a running pass corrupts the run.
     for (const id of [...Object.values(KIND_BTN), 'resetCacheBtn']) el(id).disabled = running;
     for (const k of Object.keys(KIND_BTN)) {
-      el(KIND_BTN[k]).querySelector('.lbl-t').textContent = k === runningKind ? 'Caching…' : KIND_BTN_LABEL[k];
+      el(KIND_BTN[k]).querySelector('.lbl-t').textContent = k === runningKind ? 'Building…' : KIND_BTN_LABEL[k];
     }
   };
 
   let cacheHideTimer = 0;
   window.onCacheProgress = (r) => {
-    clearTimeout(cacheHideTimer);   // a new run started inside the last run's 8 s "done" window
+    clearTimeout(cacheHideTimer);   // a new run started inside the last run's "done" window
     const p = el('cacheProgress'), bar = el('cacheBar');
     const kind = r.kind || 'shaders', kindName = KIND_NAME[kind] || kind;
     p.hidden = false; p.classList.remove('err');
@@ -1263,12 +1291,12 @@
       bar.classList.remove('indeterminate');
       bar.style.width = pct.toFixed(1) + '%';
       const eta = fmtEta(r.eta_secs);
-      el('cacheTitleText').textContent = `${pct.toFixed(0)}% · ${r.done.toLocaleString()} / ${r.total.toLocaleString()} ${kindName}` + (eta ? ` · ${eta} left` : '');
-      readout('cacheSummary', `Pre-caching ${kindName} · ${pct.toFixed(0)}%`, 'warn');
+      el('cacheTitleText').textContent = `${pct.toFixed(0)}% · ${r.done.toLocaleString()} of ${r.total.toLocaleString()} ${kindName}` + (eta ? ` · ${eta} to go` : '');
+      readout('cacheSummary', `Building · ${pct.toFixed(0)}%`, 'warn');
     } else {
       bar.classList.add('indeterminate');
-      el('cacheTitleText').textContent = `Pre-caching ${kindName}…`;
-      readout('cacheSummary', `Pre-caching ${kindName}…`, 'warn');
+      el('cacheTitleText').textContent = `Building ${kindName}…`;
+      readout('cacheSummary', 'Building…', 'warn');
     }
     el('cacheLine').textContent = r.line || '';
   };
@@ -1284,7 +1312,7 @@
     if (r.ok) {
       p.classList.remove('err');
       bar.style.width = '100%';
-      el('cacheTitleText').textContent = `${kindName.charAt(0).toUpperCase()}${kindName.slice(1)} cached`;
+      el('cacheTitleText').textContent = r.linux ? `Started on Linux: ${kindName}` : `Done: ${kindName} built`;
       el('cacheLine').textContent = '✓ ' + r.msg;
       call('status');   // pulls the real file counts from disk
       cacheHideTimer = setTimeout(() => { p.hidden = true; bar.style.width = '0%'; }, 8000);
@@ -1292,7 +1320,7 @@
     }
     p.classList.add('err');
     bar.style.width = '0%';
-    el('cacheTitleText').textContent = r.code || 'Error';
+    el('cacheTitleText').textContent = r.code || 'Something went wrong';
     el('cacheLine').textContent = '✕ ' + r.msg;
     readout('cacheSummary', `${kindName}: ${r.code || 'failed'}`, 'bad');
   };
@@ -1312,8 +1340,8 @@
     lockPrecacheButtons(null);
   };
 
-  // --- play console --------------------------------------------------
-  // Live Vice stdout/stderr. Keeps the last 2000 lines on screen; the file on disk has everything.
+  // --- game output ---------------------------------------------------
+  // Keeps the last 2000 lines on screen; the file on disk has everything.
   const PLAY_CONSOLE_CAP = 2000;
   let _playLines = 0;
   const playConsoleClear = () => { el('playConsoleBody').textContent = ''; _playLines = 0; };
@@ -1332,12 +1360,12 @@
     tone(foot, '');
   };
   window.onPlayLogsList = (items) => {
-    el('playLogPick').replaceChildren(new Option('Live session', ''),
+    el('playLogPick').replaceChildren(new Option('This session', ''),
       ...(items || []).map((i) => new Option((i.crashed ? '✕ ' : '') + i.name, i.name)));
   };
   window.onPlayLogRead = (r) => {
     playConsoleClear();
-    el('playConsoleTitle').textContent = `Log · ${r.name}`;
+    el('playConsoleTitle').textContent = r.name;
     const body = el('playConsoleBody');
     body.textContent = r.text;
     body.scrollTop = body.scrollHeight;
@@ -1345,165 +1373,121 @@
   };
   el('playLogPick').onchange = (e) => {
     if (e.target.value) call('readPlayLog', e.target.value);
-    else { playConsoleClear(); el('playConsoleTitle').textContent = 'Play console'; }
+    else { playConsoleClear(); el('playConsoleTitle').textContent = 'Game output'; }
   };
   el('playConsoleHideBtn').onclick = () => show('playConsole', false);
   el('playConsoleClearBtn').onclick = playConsoleClear;
   el('playConsoleOpenFolderBtn').onclick = () => call('openLogsFolder');
   el('logsBtn').onclick = () => {
-    // Toggle: first press shows the console, pressing again opens the folder.
+    // First press shows the output panel, pressing again opens the folder.
     if (el('playConsole').hidden) { show('playConsole', true); call('listPlayLogs'); }
     else call('openLogsFolder');
-  };
-
-  // --- settings ------------------------------------------------------
-  const openSettings = () => { el('settingsModal').classList.add('open'); call('fgDetect'); };
-  const closeSettings = () => el('settingsModal').classList.remove('open');
-  el('settingsTabs').onclick = (e) => {
-    const tab = e.target.closest('[data-tab]');
-    if (!tab) return;
-    for (const t of el('settingsTabs').querySelectorAll('[data-tab]')) t.setAttribute('aria-selected', t === tab);
-    for (const p of document.querySelectorAll('[data-pane]')) p.hidden = p.dataset.pane !== tab.dataset.tab;
-    el('settingsTitle').textContent = tab.textContent;
-    document.querySelector('.s-body').scrollTop = 0;
-  };
-
-  window.onFgAvailability = (a) => {
-    el('fgVendor').textContent = `· ${a.gpu_vendor} GPU detected`;
-    for (const opt of el('fgInput').options) {
-      const need = opt.dataset.need;
-      if (!need) continue;
-      const base = opt.textContent.replace(/ \(not installed\)$/, '');
-      opt.disabled = !a[need];
-      opt.textContent = a[need] ? base : base + ' (not installed)';
-    }
   };
 
   // --- wiring --------------------------------------------------------
   el('playBtn').onclick = async () => {
     const mode = window._playMode || 'idle';
     if (mode === 'running') {
-      if (!await ask('Stop the game?', 'Any unsaved progress will be lost.', 'Stop game')) return;
-      say('stopping game…'); if (!call('stopGame')) say(NO_IPC);
+      if (!await ask('Stop the game?', 'Anything you haven\'t saved in game will be lost.', 'Stop')) return;
+      say('stopping…'); if (!call('stopGame')) say(NO_IPC);
     } else if (mode === 'launching') {
-      say('cancelling launch…'); call('stopGame');
+      say('cancelling…'); call('stopGame');
     } else {
+      if (dirty && await ask('Save your changes first?', 'You have unsaved settings. Save them so this session uses them?', 'Save and play')) saveForm();
       setPlayMode('launching');
       launchStep = 0;
-      launchView('run', 'Starting the game', 'Running pre-flight checks…');
+      launchView('run', 'Starting the game', 'Checking everything is in place…');
       say('launching…');
       if (!call('play')) { setPlayMode('idle'); launchView(null); say(NO_IPC); }
     }
   };
   el('cancelCacheBtn').onclick = async () => {
-    if (!await ask('Cancel the pre-cache?', 'Progress so far is kept — the next run carries on from here.', 'Cancel run')) return;
-    say('cancelling pre-cache…'); if (!call('cancelCache')) say(NO_IPC);
+    if (!await ask('Stop building?', 'What\'s done so far is kept. Next time it carries on from here.', 'Stop')) return;
+    say('stopping the cache build…'); if (!call('cancelCache')) say(NO_IPC);
   };
-  el('runPrecacheBtn').onclick = () => el('precacheAllBtn').click();
-  el('markPrecachedBtn').onclick = () => { say('marking pre-cache as done…'); call('markPrecachedManually'); };
+  el('runPrecacheBtn').onclick = () => { go('cache'); el('precacheAllBtn').click(); };
+  el('markPrecachedBtn').onclick = () => { say('marked the shader cache as built'); call('markPrecachedManually'); };
   const dismissBanner = (id, elId) => { call('dismissBanner', id); show(elId, false); };
   el('dismissHags').onclick = () => dismissBanner('hags', 'hagsWarning');
   el('dismissPrecache').onclick = () => dismissBanner('precache', 'precacheWarningBanner');
   el('dismissCrashBanner').onclick = () => dismissBanner('crash', 'crashPatternBanner');
   el('applyTdrBtn').onclick = () => { el('tdrFixAllBtn').click(); show('crashPatternBanner', false); };   // one source of truth
 
-  el('mainBackendInput').onchange = (e) => {
-    const v = parseInt(e.target.value, 10) || 2;
-    say(`switched backend to V${v} — press Play to run it`);
-    call('setConfig', { backend_version: v });
-  };
-  // Hardware pickers: debounced preview-on-input, filter-chip click handlers,
-  // Apply click. Preview panel shows est fps per backend from catalogue.
-  const hwResolve = (id) => { const inp = el(id); return inp ? (inp.value || '').trim() : ''; };
+  // Hardware pickers: debounced preview while typing, maker filter chips, Apply.
+  const hwResolve = (id) => (el(id).value || '').trim();
   const hwCurrentPick = () => ({ gpu: hwResolve('hwGpuInput'), cpu: hwResolve('hwCpuInput'), ram: hwResolve('hwRamInput') });
-  let __hwPreviewTimer = null;
+  let hwPreviewTimer = 0;
   const hwPreviewNow = () => {
-    if (__hwPreviewTimer) clearTimeout(__hwPreviewTimer);
-    __hwPreviewTimer = setTimeout(() => { __hwPreviewTimer = null; call('previewHardware', hwCurrentPick()); }, 200);
+    clearTimeout(hwPreviewTimer);
+    hwPreviewTimer = setTimeout(() => call('previewHardware', hwCurrentPick()), 200);
   };
-  for (const id of ['hwGpuInput','hwCpuInput','hwRamInput']) {
-    const inp = el(id); if (!inp) continue;
-    inp.addEventListener('input', hwPreviewNow);
-    inp.addEventListener('change', hwPreviewNow);
+  for (const id of ['hwGpuInput', 'hwCpuInput', 'hwRamInput']) {
+    el(id).addEventListener('input', hwPreviewNow);
+    el(id).addEventListener('change', hwPreviewNow);
   }
   window.__hwGpuFilter = '';
-  document.querySelectorAll('.hwChips').forEach(group => {
-    const targetId = group.getAttribute('data-target');
-    group.querySelectorAll('.hwChip').forEach(btn => {
+  document.querySelectorAll('.hwChips').forEach((group) => {
+    group.querySelectorAll('.hwChip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        group.querySelectorAll('.hwChip').forEach(b => b.classList.remove('active'));
+        group.querySelectorAll('.hwChip').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const filter = (btn.getAttribute('data-filter') || '').toLowerCase();
-        if (targetId === 'hwGpuInput') {
-          window.__hwGpuFilter = filter;
-          const cat = window.__hwCatalogue;
-          if (!cat || !Array.isArray(cat.gpuNames)) return;
-          const names = filter ? cat.gpuNames.filter(n => n.toLowerCase().includes(filter)) : cat.gpuNames;
-          const dl = el('hwGpuList');
-          dl.innerHTML = '';
-          const frag = document.createDocumentFragment();
-          for (const n of names) { const o = document.createElement('option'); o.value = n; frag.appendChild(o); }
-          dl.appendChild(frag);
-          const inp = el('hwGpuInput'); if (inp) inp.focus();
-          say('GPU filter: ' + (filter || 'all') + ' (' + names.length + ')');
-        }
+        const filter = (btn.dataset.filter || '').toLowerCase();
+        window.__hwGpuFilter = filter;
+        const cat = window.__hwCatalogue;
+        if (!cat) return;
+        const names = filter ? cat.gpuNames.filter((n) => n.toLowerCase().includes(filter)) : cat.gpuNames;
+        el('hwGpuList').replaceChildren(...names.map((n) => new Option('', n)));
+        el('hwGpuInput').focus();
       });
     });
   });
-  el('streamlineInstallBtn')?.addEventListener('click', () => {
-    const btn = el('streamlineInstallBtn'); if (!btn) return;
-    const slStatus = el('streamlineStatus');
-    const origText = btn.textContent;
+  el('streamlineInstallBtn').onclick = () => {
+    const btn = el('streamlineInstallBtn');
     btn.disabled = true;
     btn.textContent = 'Downloading…';
-    if (slStatus) {
-      slStatus.textContent = 'Downloading Streamline SDK from NVIDIA GitHub…';
-      slStatus.style.color = 'var(--dim)';
-    }
+    readout('streamlineStatus', 'Downloading from NVIDIA…');
     call('installStreamline', {});
-    // onStreamlineInstall handler re-enables the button with the result.
-  });
+  };
   window.onStreamlineInstall = (p) => {
     const btn = el('streamlineInstallBtn');
-    if (btn) { btn.disabled = false; btn.textContent = p.ok ? 'Re-install / update' : 'Install from NVIDIA'; }
+    btn.disabled = false; btn.textContent = p.ok ? 'Reinstall' : 'Install from NVIDIA';
     say('Streamline: ' + (p.message || (p.ok ? 'installed' : 'failed')));
   };
-  el('hwApplyBtn')?.addEventListener('click', () => {
-    const btn = el('hwApplyBtn'); if (!btn) return;
+  el('hwApplyBtn').onclick = () => {
+    const btn = el('hwApplyBtn');
     const pick = hwCurrentPick();
-    if (!pick.gpu && !pick.cpu && !pick.ram) { say('Pick at least one hardware field before applying.'); return; }
-    const box = el('hwPreview');
-    const prevPreview = box ? box.textContent : '';
-    const origText = btn.textContent;
+    if (!pick.gpu && !pick.cpu && !pick.ram) { say('fill in at least one of graphics card, processor or memory first'); return; }
+    // Save pending edits first, so the backend's echo (with the new preset) can fill the form.
+    if (dirty) saveForm();
     btn.disabled = true;
     btn.textContent = 'Applying…';
-    if (box) box.textContent = 'Applying tuned settings for ' + [pick.gpu, pick.cpu, pick.ram].filter(Boolean).join(' · ') + '…';
-    // applyHardware is fire-and-forget over IPC; the native side writes
-    // config.json synchronously but the webview offers no completion signal,
-    // so hold the busy state ~700ms then flip to a visible confirmation.
     call('applyHardware', pick);
+    // applyHardware has no reply of its own; its onStatus echo refreshes the form.
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = '✓ Applied — click again to re-apply';
-      if (box) box.textContent = '✓ Applied: ' + [pick.gpu, pick.cpu, pick.ram].filter(Boolean).join(' · ') + '\nSettings written. Close Settings and hit Play to use the new tuning.';
-      say('hardware profile applied');
-      setTimeout(() => {
-        btn.textContent = origText || 'Apply hardware profile';
-        if (box && box.textContent.startsWith('✓ Applied:')) box.textContent = prevPreview;
-      }, 3500);
-    }, 700);
-  });
+      btn.textContent = '✓ Done';
+      say('✓ hardware saved and preset chosen');
+      setTimeout(() => { btn.textContent = 'Use the recommendation'; }, 2500);
+    }, 600);
+  };
   window.onHardwarePreview = (p) => {
-    const box = el('hwPreview'); if (!box) return;
-    const cat = window.__hwCatalogue || {};
-    const gpuName = (p.gpu || hwResolve('hwGpuInput') || '').trim();
-    const fps = (cat.gpuFps && cat.gpuFps[gpuName]) || p.est_fps || [0,0,0];
-    const [v1, v2, v3] = fps;
-    const settingsChanged = Object.entries(p.settings || {}).filter(([,v]) => v !== 0 && v !== false && v !== '').length;
-    const fpsLine = (v1 || v2 || v3)
-      ? `Estimated fps  —  V1: ${v1 || '—'}  ·  V2: ${v2 || '—'}  ·  V3: ${v3 || '—'}`
-      : 'No catalogue match — pick an exact name from the autocomplete list.';
-    box.textContent = `${fpsLine}\n${settingsChanged} setting(s) would change on Apply.`;
+    const t = p.settings || {};
+    el('hwPreview').textContent = `We recommend: ${PRESET_NAMES[p.preset] || p.preset}`
+      + (t.thin_threads ? `\nCPU threads tuned for your processor (${t.thin_threads} draw, ${t.pipeline_workers} shader builders).` : '\nCPU threads: left to Vice.');
+  };
+  el('benchBtn').onclick = () => {
+    if (dirty) saveForm();
+    el('benchBtn').disabled = true;
+    el('benchMsg').textContent = 'Starting the first test drive…';
+    call('benchmark');
+  };
+  window.onBenchmarkProgress = (m) => { el('benchMsg').textContent = m; };
+  window.onBenchmarkDone = (r) => {
+    el('benchBtn').disabled = false;
+    const p = r.picked;
+    el('benchMsg').textContent = !p ? 'No test drive reached the game world, so nothing was changed.'
+      : `Picked ${PRESET_NAMES[p.preset] || p.preset}: ${p.avg_fps.toFixed(1)} fps, 1% low ${p.low_fps.toFixed(1)}`
+        + (r.met ? '.' : `. No preset held ${r.target_fps} fps on this PC; this was the fastest.`);
   };
   el('exeBrowseBtn').onclick = () => call('pickGameExe');
   el('dataBrowseBtn').onclick = () => call('pickGameDataDir');
@@ -1511,84 +1495,34 @@
     if (!r || !r.path) return;
     if (r.field === 'game_exe') el('exeInput').value = r.path;
     if (r.field === 'game_data_dir') el('dataInput').value = r.path;
-    // Save at once so the pick persists — the whole form, so other edits in progress
-    // aren't reverted by the status echo — and leave Settings open.
-    call('setConfig', collectConfig());
+    if (r.field === 'linux_dir') el('linuxDirInput').value = r.path;
+    saveForm();   // the whole form, so other edits in progress aren't lost to the status echo
   };
 
   el('precacheAllBtn').onclick = async () => {
-    if (!await ask('Pre-cache everything?', 'Three passes, no game window:\n\n1. Translate every shader in the game (about 3 minutes)\n2. Pre-compile the whole game\'s shaders in the GPU driver (about 20 minutes — covers areas you haven\'t reached)\n3. Warm every pipeline you have drawn with (minutes; skipped until you have played once)\n\nResumable — stop any time and the next run carries on.', 'Start pre-cache')) return;
-    say('pre-caching everything…'); if (!call('cacheAll')) say(NO_IPC);
+    if (!await ask('Build everything?', 'Three steps, no game window:\n\n1. Translate every shader (about 3 minutes)\n2. Pre-build them in your graphics driver (about 20 minutes)\n3. Warm the pipelines from your last session (skipped until you\'ve played once)\n\nYou can stop at any time; it carries on next time.', 'Start')) return;
+    say('building everything…'); if (!call('cacheAll')) say(NO_IPC);
   };
   el('precacheShadersBtn').onclick = () => { say('translating shaders…'); if (!call('cacheShaders')) say(NO_IPC); };
   el('precachePipelinesBtn').onclick = () => { say('warming pipelines…'); if (!call('cachePipelines')) say(NO_IPC); };
   el('resetCacheBtn').onclick = async () => {
-    if (!await ask('Reset the cache?', 'Every cached shader and pipeline for this backend is deleted.\n\nThe next pre-cache rebuilds from scratch: shaders take minutes, pipelines longer — and only after you have played once.', 'Delete cache')) return;
-    say('clearing cache…'); if (!call('resetShaderCache')) say(NO_IPC);
+    if (!await ask('Clear the shader cache?', 'Every cached shader and pipeline is deleted. Building again takes a while, and pipelines only come back after you\'ve played.', 'Clear')) return;
+    say('clearing the cache…'); if (!call('resetShaderCache')) say(NO_IPC);
   };
 
-  el('settingsBtn').onclick = openSettings;
-  el('settingsX').onclick = closeSettings;
-  el('cancelBtn').onclick = closeSettings;
-  el('saveBtn').onclick = () => { if (call('setConfig', collectConfig())) say('✓ settings saved'); closeSettings(); };
-  el('settingsModal').onclick = (e) => { if (e.target.id === 'settingsModal') closeSettings(); };
-  // Esc closes Settings — unless a confirm dialog is on top, which Esc should close instead.
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el('askDialog').open) closeSettings(); });
+  el('saveBtn').onclick = () => { if (saveForm()) say('✓ saved'); };
+  el('cancelBtn').onclick = () => { setDirty(false); if (window.__lastStatus) fillForm(window.__lastStatus); say('changes undone'); };
 
   el('openLogsBtn').onclick = () => call('openLogs');
   el('openSavesBtn').onclick = () => call('openSaves');
   el('openCacheBtn').onclick = () => call('openCache');
   el('openLauncherLogBtn').onclick = () => call('openLauncherLog');
   el('backupSavesBtn').onclick = () => { say('backing up saves…'); call('backupSaves'); };
-  el('packageDiagBtn').onclick = () => { say('packaging diagnostic bundle…'); call('packageDiagBundle'); };
-  el('savePresetBtn').onclick = () => { say('saving preset…'); call('saveConfigPreset'); };
-  el('loadPresetBtn').onclick = () => { say('listing presets…'); call('listConfigPresets'); };
-  window.onPresetSaved = (r) => say(r.ok ? `✓ preset saved: ${r.path}` : '✕ preset save failed');
-  window.onPresetList = async (items) => {
-    if (!items || !items.length) { say('no saved presets yet — use Save settings preset first'); return; }
-    const name = await ask('Load a preset', 'Your current settings are replaced by the preset you pick.', '',
-      items.map(([n, ts]) => [n, `${new Date(ts * 1000).toLocaleString()} · ${n}`]));
-    if (name) call('loadConfigPreset', name);
-  };
-  window.onPresetLoaded = (r) => {
-    if (r.ok) { say(`✓ loaded preset: ${r.msg}`); call('status'); }
-    else say(`✕ preset load failed · ${r.msg}`);
-  };
-  window.onDiagBundle = (r) => say(r.ok ? `✓ diagnostic bundle: ${r.msg}` : `✕ bundle failed · ${r.msg}`);
+  el('packageDiagBtn').onclick = () => { say('making a diagnostic zip…'); call('packageDiagBundle'); };
+  window.onDiagBundle = (r) => say(r.ok ? `✓ diagnostic zip: ${r.msg}` : `✕ couldn't make the zip · ${r.msg}`);
   window.onBackupSaves = (r) => say(r.ok ? `✓ saves backed up to ${r.msg}` : `✕ backup failed · ${r.msg}`);
-  window.onTdrRegWritten = (r) => say(r.ok ? `✓ TDR fix written: ${r.path} — open it, accept the prompt, reboot` : '✕ TDR fix write failed');
-
-  // One-click presets: [button id, config to merge, status line, also write the TDR .reg]
-  const PRESETS = [
-    ['emergencyPerfBtn', { autotune_mode: 'ultra', pipeline_wait: 'perf', land_skip: true, pipeline_lowest: true, card_awake: true, early_textures_ms: 100, dstorage_io: 'direct' },
-      '✓ Emergency performance on — lower visuals, higher fps'],
-    ['maxThroughputBtn', { async_submit: true, late_wait: true, autotune_mode: 'balanced', pipeline_wait: 'balanced' },
-      '✓ Max throughput: async submit + late-wait on'],
-    ['maxStabilityBtn', { stability_mode: true, skip_mesh_dispatches: true, async_submit: false, late_wait: false, autotune_mode: 'balanced', pipeline_wait: 'balanced' },
-      '✓ Max stability: stability mode + skip mesh, TDR fix file written', true],
-    ['cinematicBtn', { cinematic_mode: true, async_submit: true, late_wait: true, card_awake: true },
-      '✓ Cinematic smooth: long screen and pipeline waits, async + late-wait on'],
-    // Opposite of cinematic: draw a stand-in at once instead of pausing for a pipeline.
-    ['ultraSmoothBtn', { cinematic_mode: false, autotune_mode: 'ultra', pipeline_wait: 'perf', land_skip: true, pipeline_lowest: true, card_awake: true, async_submit: true, late_wait: true, early_textures_ms: 6 },
-      '✓ Ultra smooth gameplay: tightest waits, max throughput, low-quality fallbacks'],
-    // Middle path: keeps the smooth-submit stack, restores full visual quality.
-    ['balancedSmoothBtn', { autotune_mode: 'balanced', pipeline_wait: 'balanced', land_skip: false, pipeline_lowest: false, optimization_mode: false, output_resolution: '', render_scale: 0.0, async_submit: true, late_wait: true, cinematic_mode: false, card_awake: true, early_textures_ms: 0 },
-      '✓ Balanced smooth: full graphics, async + late-wait, 500 ms wait'],
-    ['resetSafeBtn', { autotune_mode: 'balanced', pipeline_wait: '', land_skip: false, pipeline_lowest: false, card_awake: false, early_textures_ms: 0, dstorage_io: 'direct', stability_mode: false, skip_mesh_dispatches: false, verbose_diagnostics: false, dstorage_native: true, cinematic_mode: false },
-      'cleared all experimental flags — balanced baseline'],
-    ['emergencyPerfResetBtn', { autotune_mode: 'balanced', pipeline_wait: '', land_skip: false, pipeline_lowest: false, card_awake: false, early_textures_ms: 0, dstorage_io: 'direct' },
-      'reset performance tuning to defaults'],
-    ['tdrFixAllBtn', { stability_mode: true, pipeline_wait: 'perf', autotune_mode: 'ultra', pipeline_lowest: true, land_skip: true },
-      'applying all TDR mitigations…', true],
-  ];
-  for (const [id, cfg, msg, tdr] of PRESETS) {
-    el(id).onclick = () => {
-      const ok = call('setConfig', cfg);
-      say(ok ? msg : NO_IPC);
-      if (tdr) call('writeTdrRegFile');   // its result line replaces the one above
-    };
-  }
-  el('tdrFixBtn').onclick = () => { say('writing TDR fix…'); call('writeTdrRegFile'); };
+  el('tdrFixAllBtn').onclick = () => { say('writing the GPU hang fix…'); call('writeTdrRegFile'); };
+  window.onTdrRegWritten = (r) => say(r.ok ? `✓ fix saved to ${r.path}: open it, accept, restart` : '✕ couldn\'t write the fix');
 
   el('copyDiagBtn').onclick = () => {
     const s = window.__lastStatus || {};
@@ -1599,7 +1533,7 @@
       `launcher version: ${s.version || '?'}`,
       `vice version: ${s.vice_version || '-'}`,
       `windows build: ${s.windows_build ?? '-'}`,
-      `build tag: ${s.game_build_tag || '-'} (${s.game_build_status || '-'})`,
+      `preset: ${s.preset || 'in-game (F1)'} · frame generation: ${(s.framegen | 0) >= 2 ? s.framegen + 'x ' + (s.fg_type || 'auto') : 'off'}`,
       `GPU profile: ${s.gpu_profile || '-'}${s.nvidia_driver ? ` driver ${s.nvidia_driver}` : ''}`,
       `bottleneck: ${s.hw_tier || '-'}`,
       `HAGS: ${tri(s.hags_enabled, 'on', 'off')}`,
@@ -1612,31 +1546,11 @@
       `pre-flight issues: ${iss.length}`,
       ...(iss.length ? ['', 'active warnings:', ...iss.map((i) => `- ${i}`)] : []),
     ];
-    const fail = () => say('✕ could not copy to the clipboard');
+    const fail = () => say('✕ couldn\'t copy to the clipboard');
     if (!navigator.clipboard) return fail();
-    navigator.clipboard.writeText(lines.join('\n')).then(() => say('✓ diagnostic copied to clipboard'), fail);
+    navigator.clipboard.writeText(lines.join('\n')).then(() => say('✓ copied: paste it into your bug report'), fail);
   };
 
-  el('bisectLockBtn').onclick = () => call('bisectLock');
-  el('bisectNextBtn').onclick = () => call('bisectNext');
-  el('buildTuneBtn').onclick = async () => {
-    if (await ask('Tune this build?', 'The launcher tries candidate patch sets one at a time. Every Play restores the game executable first and applies a different set.\n\nSafest on a fresh install with no saves to lose.', 'Start tuning')) {
-      call('setConfig', { bisection_mode: true, bisection_attempt: 0 });
-    }
-  };
-  // Save-file guard: the launcher can't see your saves, so it asks before bisection is switched on.
-  el('bisectionModeInput').addEventListener('change', async (e) => {
-    if (e.target.checked && !await ask('Turn on bisection tuning?', 'Bisection can land on a patch set that lets the game run but corrupts saves hours later.\n\nOnly continue on a fresh install with nothing to lose.', 'Turn it on')) {
-      e.target.checked = false;
-    }
-  });
-  el('autoTuneBtn').onclick = () => {
-    say('auto-tuning graphics…');
-    // Save the bias first: auto-tune reads the saved value, not the dropdown, so an
-    // unsaved pick was silently ignored and then reset.
-    call('setConfig', { autotune_mode: el('autotuneModeInput').value });
-    call('autoTune');
-  };
   document.querySelectorAll('[data-sys]').forEach((b) => { b.onclick = () => call('openWindowsSetting', b.dataset.sys); });
   el('winMin').onclick = () => call('win', 'min');
   el('winMax').onclick = () => call('win', 'max');
@@ -1647,18 +1561,155 @@
     window.onStatus({
       game_exe: '', game_exists: false, game_size: null, game_data_dir: '',
       game_data_dir_exists: false, cache_shaders: 0, cache_pipelines: 0,
-      hw_tier: 'balanced', gpu_profile: 'nvidia-4070', precache_completed: true,
-      power_plan_high: true, game_mode_off: true,
-      backends: [[2, 'V2 — preview']], backend_version: 2,
+      hw_tier: 'balanced', gpu_profile: 'nvidia-4070', precache_completed: false,
+      power_plan_high: true, game_mode_off: true, preset: 'high',
       can_launch: false, version: '0.1-preview',
     });
     say(NO_IPC);
   } else {
     call('status');
-    // Refresh every 15 s so the live readouts (free memory, disk space) stay current.
-    // Skipped while Settings is open: the status echo would overwrite edits in progress.
-    setInterval(() => { if (!el('settingsModal').classList.contains('open')) call('status'); }, 15000);
+    // Refresh every 15 s so free memory and disk space stay current (the form is left alone while edited).
+    setInterval(() => call('status'), 15000);
   }
+</script>
+<script>
+  // ── AI optimiser window (Rust side: src/ai.rs) ──
+  (() => {
+    const JOBS = {
+      all:    { text: 'Do everything. First make the game start and run without crashing or hanging. Then reach the target FPS. Then cut stutter (raise the 1% lows). Then raise picture quality as far as the target still holds. After that, keep finding gains anywhere: settings, Vice switches and, if allowed, the code of Vice.', keep: true, settings: true, switches: true, every: true },
+      target: { text: 'Reach the target FPS with the best picture you can keep.', keep: false, settings: true, switches: true },
+      faster: { text: 'Make the game as fast as it will go on this PC. Reach the target first, then keep finding gains.', keep: true, settings: true, switches: true },
+      smooth: { text: 'Cut stutter: raise the 1% low FPS and remove long frames while holding the target average.', keep: false, settings: true, switches: true },
+      looks:  { text: 'Find the best-looking settings that still hold the target FPS. Raise quality one step at a time and keep each step only if the target still holds.', keep: false, settings: true, switches: true },
+      fix:    { text: 'Get the game to start and keep running without crashing or hanging. Once it runs reliably, work toward the target FPS.', keep: false, settings: true, switches: true },
+      report: { text: 'Measure only. Find what limits FPS on this PC and write clear recommendations in NOTES.md. Do not save any setting.', keep: false, settings: false, switches: true },
+    };
+    const d = el('aiDialog');
+    let info = {}, job = 'target';
+    const v = (id) => el(id).value.trim();
+    const on = (id) => el(id).checked;
+
+    const brief = () => {
+      const j = JOBS[job], t = Number(v('aiTarget')) || 30, h = Number(v('aiHours')) || 0, code = on('aiCode');
+      const may = [], mayNot = ['push, publish, post or upload anything, anywhere',
+        'delete or overwrite saves (data\\7952987A) or the game files',
+        'replace the installed Vice.exe or ViceRecompile.exe',
+        'change Windows settings yourself (registry, drivers, services)'];
+      if (on('aiSettings') && job !== 'report') may.push('change launcher settings with set_config (they are saved; leave the best ones in place when you finish)');
+      else mayNot.push('save launcher settings (set_config): test with per-run switches only');
+      if (on('aiSwitches')) may.push('pass Vice switches (set) and F1 menu choices (menu) to launch for one run (status and get_config show what is set now)');
+      if (on('aiDrive')) may.push('drive the game with press (buttons, sticks, step lists) to get past screens and into the open world');
+      if (on('aiWindows')) may.push('turn on the launcher options power_plan_high and game_mode_off');
+      if (code) may.push(`edit Vice's source in ${v('aiSrc')} and build it (see below)`);
+      const floor = v('aiFloor');
+      return [
+        '# ViceRecompile AI optimiser: your brief', '',
+        'You are tuning ViceRecompile on this PC: a launcher plus Vice, a compatibility layer that runs the game natively on Windows.',
+        'The user is away. Work on your own; don\'t ask questions, decide. Your `vice` tools need no permission:',
+        '- launch / stop / wait / fps: run the game and measure frame times. fps gives all frames and in-world frames (500+ draws; menus and loading don\'t count).',
+        '- screenshot: look at the game. press: controller input. log: Vice\'s output. get_config / set_config: the launcher\'s saved settings. status: everything at once.', '',
+        '## This PC',
+        `GPU ${info.gpu || '?'}, CPU ${info.cpu || '?'}, RAM ${info.ram_gb || '?'} GB. Game: ${info.game_exe || info.game_data_dir || '?'}. Preset now: ${info.preset || 'the F1 menu\'s own'}.`, '',
+        '## Your job', j.text, '',
+        '## Goal',
+        job === 'report' ? 'No FPS goal: stop when your report in NOTES.md is complete.'
+          : `${t} FPS average over a full minute in the open world, measured with fps or wait.` +
+            (on('aiKeepGoing') ? ' After that, keep improving: there is always a next thing to try.' : '') +
+            ' A Stop hook keeps you working until the goal is met' + (on('aiKeepGoing') ? ' or time runs out' : '') + '. Don\'t end early; if you\'re stuck, try the next idea.',
+        h > 0 ? `Time limit: ${h} hour(s). The hook lets you stop after that.` : '',
+        floor ? `Picture floor: never go below the "${floor}" preset's quality (check with screenshots).` : '', '',
+        '## You may', ...may.map(x => '- ' + x), '',
+        '## You may not', ...mayNot.map(x => '- ' + x), '',
+        '## How to work',
+        '1. Read NOTES.md first: an earlier session may have left work and numbers. Then call status.',
+        '2. Baseline: launch with the current settings, get into the open world (screenshot to see where you are; A or MENU gets past most screens), wait 90 s, fps, stop. Write the numbers in NOTES.md.',
+        '3. The first run on a cold shader cache stutters badly. Run once to warm it before you judge anything.',
+        '4. Change one thing per run and measure the same way. Keep it only if the in-world average and 1% low get better' + (floor ? ' and the picture stays above the floor' : '') + '.',
+        '5. Log every attempt in NOTES.md: what you changed, the numbers, kept or reverted.',
+        '6. On a crash, read log (grep "unhandled exception", "panic", "error"), write it down and undo the last change.',
+        code ? `\n## Vice's code\nSource: ${v('aiSrc')}. Build with \`cargo build --release --locked -p vice --features bench-remote\` (the feature keeps your screenshot/controller link), then launch with vice_exe = ${v('aiSrc')}\\target\\release\\vice.exe. Run \`cargo test -p <crate> --locked\` for what you touch. Don't commit or push. Follow the repo's CLAUDE.md/AGENTS.md if there is one.` : '',
+        v('aiExtra') ? `\n## From the user\n${v('aiExtra')}` : '',
+      ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+    };
+    const refresh = () => {
+      show('aiSrcBox', on('aiCode'));
+      el('aiKeepGoing').disabled = job === 'report';
+      document.querySelectorAll('#aiJobs .job').forEach(b => b.classList.toggle('active', b.dataset.job === job));
+      el('aiBrief').value = brief();
+    };
+    const known = () => {
+      const rows = [
+        ['Claude Code', info.claude || v('aiClaude')], ['Game', info.game_exe || info.game_data_dir], ['Vice', info.vice_exe],
+        ['PC', [info.gpu, info.cpu, info.ram_gb && info.ram_gb + ' GB'].filter(Boolean).join(' · ')],
+      ];
+      el('aiKnown').replaceChildren(...rows.map(([k, val]) => {
+        const div = document.createElement('div');
+        div.className = val ? '' : 'miss'; div.title = val || '';
+        div.innerHTML = `<b>${val ? '✓' : '!'}</b>`; div.append(`${k}: ${val || 'not found'}`);
+        return div;
+      }));
+      show('aiClaudeBox', !info.claude);
+    };
+    const pickJob = (k) => {
+      job = k; const j = JOBS[k];
+      el('aiKeepGoing').checked = j.keep; el('aiSettings').checked = j.settings; el('aiSwitches').checked = j.switches;
+      if (j.every) { el('aiDrive').checked = true; el('aiWindows').checked = true; el('aiCode').checked = !!v('aiSrc'); }
+      if (k === 'looks') el('aiFloor').value = el('aiFloor').value || 'high';
+      refresh();
+    };
+
+    window.onAiInfo = (r) => {
+      info = r || {};
+      const l = info.last || {};
+      if (l.job && JOBS[l.job]) job = l.job;
+      const set = (id, val) => { if (val !== undefined && val !== null) el(id)[typeof val === 'boolean' ? 'checked' : 'value'] = val; };
+      set('aiTarget', l.target_fps); set('aiHours', l.hours); set('aiFloor', l.floor); set('aiKeepGoing', l.keep_going);
+      set('aiSettings', l.settings); set('aiSwitches', l.switches); set('aiDrive', l.drive); set('aiWindows', l.windows);
+      set('aiCode', l.allow_code); set('aiExtra', l.extra);
+      el('aiSrc').value = l.vice_src || info.vice_src_guess || '';
+      el('aiClaude').value = l.claude || '';
+      show('aiStop', !!info.running);
+      const g = info.goal;
+      el('aiMsg').textContent = info.running && g ? `Running: best in-world ${g.best_world_fps.toFixed(1)} FPS of ${g.target_fps}${g.met ? ' (reached)' : ''}. Workspace: ${info.workspace}` : '';
+      known(); refresh();
+    };
+    window.onAiPicked = (r) => {
+      if (!r || !r.path) return;
+      if (r.kind === 'claude') { el('aiClaude').value = r.path; info.claude = r.path; known(); }
+      else { el('aiSrc').value = r.path; }
+      refresh();
+    };
+    window.onAiStarted = (r) => {
+      el('aiGo').disabled = false;
+      el('aiMsg').textContent = r.ok ? '✓ ' + r.msg + '. You can close this; it keeps going.' : '✕ ' + r.err;
+      say(r.ok ? '✓ AI optimiser started' : '✕ AI optimiser: ' + r.err);
+      if (r.ok) show('aiStop', true);
+    };
+    window.onAiStopped = (r) => { el('aiMsg').textContent = r.ok ? 'It will stop the next time it pauses. Close its window to stop it now.' : '✕ Could not write the stop file.'; };
+
+    el('aiBtn').onclick = () => { el('aiMsg').textContent = ''; if (!call('aiInfo')) { known(); refresh(); } d.showModal(); };
+    el('aiCancel').onclick = () => d.close();
+    el('aiJobs').onclick = (e) => { const b = e.target.closest('.job'); if (b) pickJob(b.dataset.job); };
+    d.addEventListener('input', refresh);
+    d.addEventListener('change', refresh);
+    el('aiSrcPick').onclick = () => call('aiPick', 'src');
+    el('aiClaudePick').onclick = () => call('aiPick', 'claude');
+    el('aiStop').onclick = () => call('aiStop');
+    el('aiCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(brief()); el('aiMsg').textContent = '✓ Brief copied.'; }
+      catch (_) { el('aiBrief').closest('details').open = true; el('aiBrief').select(); document.execCommand('copy'); el('aiMsg').textContent = '✓ Brief copied.'; }
+    };
+    el('aiGo').onclick = () => {
+      if (on('aiCode') && !v('aiSrc')) { el('aiMsg').textContent = '✕ Pick the Vice source folder, or untick code changes.'; return; }
+      el('aiGo').disabled = true; el('aiMsg').textContent = 'Setting up…';
+      const arg = { job, prompt: brief(), target_fps: Number(v('aiTarget')) || 30, hours: Number(v('aiHours')) || 0,
+        keep_going: on('aiKeepGoing') && job !== 'report', no_goal: job === 'report', floor: v('aiFloor'),
+        settings: on('aiSettings'), switches: on('aiSwitches'), drive: on('aiDrive'), windows: on('aiWindows'),
+        allow_code: on('aiCode'), vice_src: v('aiSrc'), claude: v('aiClaude'), extra: v('aiExtra') };
+      if (!call('aiStart', arg)) { el('aiGo').disabled = false; el('aiMsg').textContent = NO_IPC; }
+    };
+    pickJob('target');
+  })();
 </script>
 </body>
 </html>
