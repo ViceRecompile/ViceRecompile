@@ -1,0 +1,1 @@
+Drop ViceRecompile.exe, Vice.exe, the .ico, README.txt, and stub DLLs here before running ISCC installer.iss.

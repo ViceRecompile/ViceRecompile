@@ -1,0 +1,3 @@
+# Release builds hide the console window; debug keeps it for logs.
+[target.'cfg(windows)']
+rustflags = []
